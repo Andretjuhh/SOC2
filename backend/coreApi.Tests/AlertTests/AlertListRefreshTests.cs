@@ -27,7 +27,11 @@ public sealed class AlertListRefreshTests(TicketTestDatabase database)
                 createDb,
                 CancellationToken.None);
 
-            Assert.IsType<Created<AlertResponse>>(createResult);
+            var created = Assert.IsType<Created<AlertResponse>>(createResult).Value;
+            Assert.NotNull(created);
+            Assert.Equal("P2", created.Priority);
+            Assert.NotNull(created.ResponseSlaDeadline);
+            Assert.NotNull(created.ResolutionSlaDeadline);
         }
 
         await using var listDb = database.NieuweContext();
@@ -38,5 +42,44 @@ public sealed class AlertListRefreshTests(TicketTestDatabase database)
 
         var response = Assert.IsType<Ok<List<AlertListItemResponse>>>(listResult).Value;
         Assert.Contains(response!, alert => alert.Title == "Newly received test alert");
+    }
+
+    [Fact]
+    public async Task ListAlerts_SortsBySeverityThenEarliestApplicableDeadline()
+    {
+        var scenario = await AlertTestDataFactory.CreateAsync(database);
+        var baseTime = new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc);
+
+        await using (var createDb = database.NieuweContext())
+        {
+            foreach (var alert in new[]
+                     {
+                         ("Later high alert", "High", baseTime.AddHours(1)),
+                         ("Critical alert", "Critical", baseTime),
+                         ("Earlier high alert", "High", baseTime)
+                     })
+            {
+                var result = await CreateAlertHandler.Handle(
+                    new CreateAlertRequest(alert.Item1, alert.Item2, "test-host", alert.Item3),
+                    scenario.FirstUser,
+                    createDb,
+                    CancellationToken.None);
+                Assert.IsType<Created<AlertResponse>>(result);
+            }
+        }
+
+        await using var listDb = database.NieuweContext();
+        var listResult = await ListAlertsHandler.Handle(
+            scenario.SecondUser,
+            listDb,
+            CancellationToken.None);
+
+        var response = Assert.IsType<Ok<List<AlertListItemResponse>>>(listResult).Value;
+        var alerts = response!;
+        Assert.Equal(
+            ["Critical alert", "Earlier high alert", "Later high alert"],
+            alerts.Where(alert => alert.Title != "Alert test")
+                .Select(alert => alert.Title));
+        Assert.Equal("P1", alerts.Single(alert => alert.Title == "Critical alert").Priority);
     }
 }

@@ -154,6 +154,30 @@ De backend is beschikbaar op `http://localhost:5294`. Open Swagger handmatig via
 De backendtests gebruiken een aparte EF InMemory-testdatabase en hebben geen lokale SQL Server nodig.
 Test handmatig ook een geldig account, een fout wachtwoord, een inactief account en een onbereikbare backend.
 
+## Alert-SLA's
+
+Organisaties krijgen een eigen `SlaPolicy` met prioriteitsregels en een werktijdschema. De standaard is
+maandag-vrijdag, 09:00-17:00 UTC. Alle SLA-doelen tellen alleen binnen de ingestelde werktijden:
+
+| Prioriteit | Ernst | Reactiedoel | Oplosdoel |
+| --- | --- | --- | --- |
+| P1 | Critical | 15 minuten | 4 uur |
+| P2 | High | 60 minuten | 8 uur |
+| P3 | Medium | 4 uur | 24 uur |
+| P4 | Low | 1 werkdag | 5 werkdagen |
+
+Bij het aanmaken van een alert worden de reactie- en oplosdeadline opgeslagen. De alertlijst sorteert
+eerst op prioriteit (severity) en daarna op de vroegste toepasselijke deadline. Het claimen van een alert
+legt de eerste reactietijd vast. Deadlineberekeningen van bestaande alerts veranderen niet wanneer later
+de SLA-regels worden aangepast.
+
+Nieuwe organisaties en bestaande organisaties krijgen de standaardregels via code en migratie. Er is
+nog geen API of scherm om SLA-instellingen te wijzigen; pas de organisatiegegevens in `SlaPolicies` en
+`SlaPriorityRules` aan totdat dat beheer als aparte taak is toegevoegd. `WorkingDaysMask` gebruikt
+bits 1, 2, 4, 8, 16, 32 en 64 voor maandag tot en met zondag; 31 betekent maandag-vrijdag. Per organisatie
+geldt nu één start- en eindtijd voor alle ingeschakelde dagen. Feestdagen en afwijkende tijden per weekdag
+worden nog niet ondersteund. Het vrije-tekstveld `Klant.SLA` wordt hiervoor niet gebruikt.
+
 BACKEND STARTEN
 dotnet run --project backend/coreApi
 

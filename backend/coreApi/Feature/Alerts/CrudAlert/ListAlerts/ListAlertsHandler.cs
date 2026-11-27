@@ -19,7 +19,17 @@ public static class ListAlertsHandler
         var alerts = await db.Alerts.AsNoTracking()
             .Include(alert => alert.AssignedUser)
             .Where(alert => alert.KlantID == customerId)
-            .OrderByDescending(alert => alert.DetectionTime)
+            .OrderBy(alert =>
+                alert.Severity == "Critical" ? 1 :
+                alert.Severity == "High" ? 2 :
+                alert.Severity == "Medium" ? 3 :
+                alert.Severity == "Low" ? 4 : 5)
+            .ThenBy(alert => alert.FirstResponseTime == null
+                ? alert.ResponseSlaDeadline == null
+                : alert.ResolutionSlaDeadline == null)
+            .ThenBy(alert => alert.FirstResponseTime == null
+                ? alert.ResponseSlaDeadline
+                : alert.ResolutionSlaDeadline)
             .ToListAsync(cancellationToken);
 
         return Results.Ok(alerts.Select(alert => AlertListItemResponse.From(alert, user.Id)).ToList());

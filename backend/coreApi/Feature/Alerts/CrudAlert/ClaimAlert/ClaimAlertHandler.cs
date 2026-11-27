@@ -13,13 +13,16 @@ public static class ClaimAlertHandler
         if (user?.KlantID is not Guid customerId)
             return Results.Forbid();
 
+        var firstResponseTime = DateTime.UtcNow;
         var affectedRows = await db.Alerts
             .Where(alert =>
                 alert.AlertID == id &&
                 alert.KlantID == customerId &&
                 alert.AssignedUserId == null)
             .ExecuteUpdateAsync(
-                setters => setters.SetProperty(alert => alert.AssignedUserId, user.Id),
+                setters => setters
+                    .SetProperty(alert => alert.AssignedUserId, user.Id)
+                    .SetProperty(alert => alert.FirstResponseTime, firstResponseTime),
                 cancellationToken);
 
         var alert = await db.Alerts.AsNoTracking()

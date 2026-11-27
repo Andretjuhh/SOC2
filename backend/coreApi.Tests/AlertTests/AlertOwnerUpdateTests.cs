@@ -26,6 +26,10 @@ public sealed class AlertOwnerUpdateTests(TicketTestDatabase database)
         Assert.NotNull(response);
         Assert.Equal("First analyst", response.Owner);
         Assert.True(response.ClaimedByYou);
+        Assert.NotNull(response.FirstResponseTime);
+
+        var storedAlert = await db.Alerts.FindAsync(scenario.AlertId);
+        Assert.NotNull(storedAlert?.FirstResponseTime);
     }
 
     [Fact]

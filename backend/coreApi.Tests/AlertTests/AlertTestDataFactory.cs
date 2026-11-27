@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
+using CoreApi.Features.Alerts.Sla;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Tests.AlertTests;
@@ -24,6 +25,7 @@ internal static class AlertTestDataFactory
             email = $"{suffix}@example.test",
             isActief = true,
         };
+        customer.SlaPolicy = SlaPolicyDefaults.CreateFor(customer.KlantID);
         var role = new Rol { Naam = $"alert-test-{suffix}" };
         var first = CreateUser($"alert-first-{suffix}", "First analyst", customer, role);
         var second = CreateUser($"alert-second-{suffix}", "Second analyst", customer, role);

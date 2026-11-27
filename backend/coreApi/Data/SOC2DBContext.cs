@@ -13,6 +13,8 @@ public class SOC2DBContext(DbContextOptions<SOC2DBContext> options) : IdentityUs
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<TicketHistorie> TicketHistorie => Set<TicketHistorie>();
     public DbSet<Alert> Alerts => Set<Alert>();
+    public DbSet<SlaPolicy> SlaPolicies => Set<SlaPolicy>();
+    public DbSet<SlaPriorityRule> SlaPriorityRules => Set<SlaPriorityRule>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
