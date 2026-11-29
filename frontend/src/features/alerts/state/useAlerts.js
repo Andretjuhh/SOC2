@@ -52,7 +52,7 @@ function mapAlertData(data) {
       id: alert.alertId ?? alert.alertID,
       type: alertType,
       severity: alert.severity,
-      status: alert.status ?? (hasClosedTime ? 'Closed' : 'New'),
+      status: alert.status ?? (hasClosedTime ? 'Closed' : hasOwner ? 'InProgress' : 'Open'),
       owner: ownerName,
       isClaimed: hasOwner,
       claimedByYou: alert.claimedByYou === true,

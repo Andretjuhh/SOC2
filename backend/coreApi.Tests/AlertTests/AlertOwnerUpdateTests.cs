@@ -49,6 +49,7 @@ public sealed class AlertOwnerUpdateTests(TicketTestDatabase database)
 
         await using var listDb = database.NieuweContext();
         var listResult = await ListAlertsHandler.Handle(
+            null,
             scenario.SecondUser,
             listDb,
             CancellationToken.None);

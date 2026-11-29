@@ -4,46 +4,56 @@ using CoreApi.Features.Alerts.Sla;
 namespace CoreApi.Features.Alerts;
 
 /// <summary>Represents an alert and its current assignment for the current user.</summary>
-public sealed record AlertListItemResponse(
-    int AlertId,
-    string Title,
-    string Severity,
-    string Priority,
-    string Status,
-    string? Owner,
-    string AffectedAsset,
-    DateTimeOffset DetectionTime,
-    DateTimeOffset? ClosedTime,
-    bool ClaimedByYou,
-    DateTimeOffset? FirstResponseTime,
-    DateTimeOffset? ResponseSlaDeadline,
-    DateTimeOffset? ResolutionSlaDeadline,
-    DateTimeOffset? ApplicableSlaDeadline)
+public sealed record AlertListItemResponse
 {
-    public static AlertListItemResponse From(Alert alert, Guid currentUserId)
+    public int AlertId { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public string Severity { get; init; } = string.Empty;
+    public string Priority { get; init; } = string.Empty;
+    public AlertStatus Status { get; init; }
+    public string? Owner { get; init; }
+    public string AffectedAsset { get; init; } = string.Empty;
+    public DateTimeOffset DetectionTime { get; init; }
+    public DateTimeOffset? ClosedTime { get; init; }
+    public bool ClaimedByYou { get; init; }
+    public DateTimeOffset? FirstResponseTime { get; init; }
+    public DateTimeOffset? ResponseSlaDeadline { get; init; }
+    public DateTimeOffset? ResolutionSlaDeadline { get; init; }
+    public DateTimeOffset? ApplicableSlaDeadline { get; init; }
+
+    public static AlertListItemResponse From(Alert alert, Guid currentUserId) => new()
+    {
+        AlertId = alert.AlertID,
+        Title = alert.Event,
+        Severity = alert.Severity,
+        Priority = SlaPriorityExtensions.FromSeverity(alert.Severity).Label(),
+        Status = GetStatus(alert),
+        Owner = GetOwner(alert),
+        AffectedAsset = alert.AffectedAsset,
+        DetectionTime = AsUtcOffset(alert.DetectionTime),
+        ClosedTime = AsUtcOffset(alert.ClosedTime),
+        ClaimedByYou = alert.AssignedUserId == currentUserId,
+        FirstResponseTime = AsUtcOffset(alert.FirstResponseTime),
+        ResponseSlaDeadline = AsUtcOffset(alert.ResponseSlaDeadline),
+        ResolutionSlaDeadline = AsUtcOffset(alert.ResolutionSlaDeadline),
+        ApplicableSlaDeadline = GetApplicableSlaDeadline(alert)
+    };
+
+    private static AlertStatus GetStatus(Alert alert) => alert.AssignedUserId is null ? AlertStatus.Open : AlertStatus.InProgress;
+
+    private static string? GetOwner(Alert alert)
     {
         var owner = alert.AssignedUser?.Naam;
-        if (string.IsNullOrWhiteSpace(owner))
-            owner = alert.AssignedUser?.UserName;
-
-        return new AlertListItemResponse(
-            alert.AlertID,
-            alert.Event,
-            alert.Severity,
-            SlaPriorityExtensions.FromSeverity(alert.Severity).Label(),
-            alert.ClosedTime is null ? "New" : "Closed",
-            owner,
-            alert.AffectedAsset,
-            AsUtcOffset(alert.DetectionTime),
-            alert.ClosedTime is DateTime closedTime ? AsUtcOffset(closedTime) : null,
-            alert.AssignedUserId == currentUserId,
-            alert.FirstResponseTime is DateTime firstResponseTime ? AsUtcOffset(firstResponseTime) : null,
-            alert.ResponseSlaDeadline is DateTime responseDeadline ? AsUtcOffset(responseDeadline) : null,
-            alert.ResolutionSlaDeadline is DateTime resolutionDeadline ? AsUtcOffset(resolutionDeadline) : null,
-            alert.FirstResponseTime is null
-                ? alert.ResponseSlaDeadline is DateTime responseDueAt ? AsUtcOffset(responseDueAt) : null
-                : alert.ResolutionSlaDeadline is DateTime resolutionDueAt ? AsUtcOffset(resolutionDueAt) : null);
+        return string.IsNullOrWhiteSpace(owner) ? alert.AssignedUser?.UserName : owner;
     }
+
+    private static DateTimeOffset? GetApplicableSlaDeadline(Alert alert) =>
+        alert.FirstResponseTime is null
+            ? AsUtcOffset(alert.ResponseSlaDeadline)
+            : AsUtcOffset(alert.ResolutionSlaDeadline);
+
+    private static DateTimeOffset? AsUtcOffset(DateTime? value) =>
+        value is DateTime dateTime ? AsUtcOffset(dateTime) : null;
 
     private static DateTimeOffset AsUtcOffset(DateTime value) =>
         new(DateTime.SpecifyKind(value, DateTimeKind.Utc));

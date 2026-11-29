@@ -8,6 +8,7 @@ namespace CoreApi.Features.Alerts.ListAlerts;
 public static class ListAlertsHandler
 {
     public static async Task<IResult> Handle(
+        AlertStatus? status,
         ClaimsPrincipal principal,
         SOC2DBContext db,
         CancellationToken cancellationToken)
@@ -16,9 +17,18 @@ public static class ListAlertsHandler
         if (user?.KlantID is not Guid customerId)
             return Results.Forbid();
 
-        var alerts = await db.Alerts.AsNoTracking()
+        var query = db.Alerts.AsNoTracking()
             .Include(alert => alert.AssignedUser)
-            .Where(alert => alert.KlantID == customerId)
+            .Where(alert => alert.KlantID == customerId && alert.ClosedTime == null);
+
+        query = status switch
+        {
+            AlertStatus.Open => query.Where(alert => alert.AssignedUserId == null),
+            AlertStatus.InProgress => query.Where(alert => alert.AssignedUserId != null),
+            _ => query
+        };
+
+        var alerts = await query
             .OrderBy(alert =>
                 alert.Severity == "Critical" ? 1 :
                 alert.Severity == "High" ? 2 :
