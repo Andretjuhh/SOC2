@@ -46,9 +46,7 @@ public static class CreateAlertHandler
     private static IResult? ValidateRequest(CreateAlertRequest request)
     {
         var error = request.Valideer();
-        return error is null
-            ? null
-            : Results.ValidationProblem(new Dictionary<string, string[]> { ["alert"] = [error] });
+        return error is null ? null : Results.ValidationProblem(new Dictionary<string, string[]> { ["alert"] = [error] });
     }
 
     private static async Task<(SlaPolicy? Policy, SlaPriorityRule? Rule)> GetSla(
