@@ -356,7 +356,6 @@ function AlertsPage({ query, onQueryChange }) {
                           owner={claim?.owner}
                           claiming={claimingAlertId === alert.id}
                           onClaim={() => {
-                            claimAlert(alert.id)
                             setAlertVoorTicket({ ...alert, type: alert.title, target: alert.source })
                           }}
                         />
