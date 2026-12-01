@@ -1,6 +1,22 @@
 import styles from './AlertClaimAction.module.css'
 
-function AlertClaimAction({ claimedByYou, claimedByOther, owner, claiming, onClaim }) {
+function AlertClaimAction({
+  claimedByYou,
+  claimedByOther,
+  owner,
+  claiming,
+  ticketNummer,
+  actionLabel = 'Claim',
+  onClaim,
+}) {
+  if (ticketNummer) {
+    return (
+      <span className={`${styles.claimed} ${styles.ticket}`} aria-label={`Ticket ${ticketNummer}`}>
+        {ticketNummer}
+      </span>
+    )
+  }
+
   if (claimedByYou) {
     return (
       <span className={styles.claimed} aria-label="Claimed by you">
@@ -20,7 +36,7 @@ function AlertClaimAction({ claimedByYou, claimedByOther, owner, claiming, onCla
 
   return (
     <button className={styles.button} onClick={onClaim} type="button" disabled={claiming}>
-      {claiming ? 'Claiming…' : 'Claim'}
+      {claiming ? 'Claiming…' : actionLabel}
     </button>
   )
 }

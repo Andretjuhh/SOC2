@@ -3,6 +3,7 @@ import { useContext } from 'react'
 import SessionContext from '../features/auth/SessionContext'
 import { NavLink } from 'react-router-dom'
 import useAlertData from '../features/alerts/state/useAlertData'
+import duckLogo from '../assets/duck-vision-pro.svg'
 
 function Sidebar() {
   const gebruiker = useContext(SessionContext)
@@ -10,7 +11,10 @@ function Sidebar() {
 
   return (
     <aside className="sidebar">
-       <span className="brand-name">application name</span>
+      <div className="brand">
+        <img className="brand-logo" src={duckLogo} alt="" />
+        <span className="brand-name">Ducky Soc</span>
+      </div>
 
       <div className="nav-label">SECURITY OPERATIONS</div>
       <nav className="main-nav" aria-label="Main navigation">
