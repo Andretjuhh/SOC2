@@ -10,7 +10,6 @@ using CoreApi.Features.Klant.CreateKlant;
 using CoreApi.Features.Alerts;
 using CoreApi.Features.Tickets;
 using Microsoft.EntityFrameworkCore;
-using LegacyAlertEndpoints = coreApi.Alerts.AlertEndpoints;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -68,7 +67,5 @@ app.MapAlertEndpoints();
 app.MapGet("/health", () => TypedResults.Ok(new { status = "Healthy" }))
     .WithName("HealthCheck")
     .WithTags("Health");
-
-LegacyAlertEndpoints.MapAlertEndpoints(app);
 
 app.Run();

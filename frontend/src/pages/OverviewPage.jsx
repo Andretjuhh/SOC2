@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import Icon from '../layouts/Icon.jsx'
 import { useContext } from 'react'
 import SessionContext from '../features/auth/SessionContext'
@@ -9,6 +10,8 @@ const chartPoints = '0,118 40,108 80,112 120,78 160,88 200,62 240,74 280,44 320,
 function OverviewPage() {
   const gebruiker = useContext(SessionContext)
   const { metrics, loading, error, testTemplates, generator, resetAlertList } = useAlertData()
+  const [gebruikersnaam, setGebruikersnaam] = useState('')
+  const [gebruikersnaamFout, setGebruikersnaamFout] = useState('')
   const activeCount = metrics.activeCount
   const severityCounts = metrics.severityCounts
   const displayedCount = loading || error ? '—' : activeCount
@@ -18,12 +21,36 @@ function OverviewPage() {
     .map((severity) => `${severityCounts[severity]} ${severity.toLowerCase()}`)
     .join(', ')
 
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function laadGebruiker() {
+      try {
+        const response = await fetch('/api/auth/me', {
+          credentials: 'include',
+          signal: controller.signal,
+        })
+        if (!response.ok) throw new Error('Gebruikersnaam ophalen is niet gelukt.')
+        const gebruiker = await response.json()
+        setGebruikersnaam(gebruiker.naam)
+      } catch (requestError) {
+        if (requestError.name !== 'AbortError') {
+          setGebruikersnaamFout('Gebruikersnaam ophalen is niet gelukt.')
+        }
+      }
+    }
+
+    laadGebruiker()
+    return () => controller.abort()
+  }, [])
+
   return (
     <>
     <header className="page-heading">
       <div>
-    <h1 id="overview-title">Good morning, user</h1>
+    <h1 id="overview-title">Good morning{gebruikersnaam ? `, ${gebruikersnaam}` : ''}</h1>
     <p>Here’s what’s happening across your environment today.</p>
+    {gebruikersnaamFout && <p role="status">{gebruikersnaamFout}</p>}
      </div>
 
     </header>

@@ -2,6 +2,7 @@ using CoreApi.Features.Alerts.CreateAlert;
 using CoreApi.Features.Alerts.CrudAlert.ClaimAlert;
 using CoreApi.Features.Alerts.GetAlert;
 using CoreApi.Features.Alerts.ListAlerts;
+using CoreApi.Features.Alerts.FilterAlerts;
 
 namespace CoreApi.Features.Alerts;
 
@@ -22,6 +23,10 @@ public static class AlertEndpoints
         group.MapGet("", ListAlertsHandler.Handle).WithName("ListAlerts")
             .WithSummary("List alerts for the current customer's account")
             .Produces<IReadOnlyList<AlertListItemResponse>>().Produces(401).Produces(403);
+
+        group.MapGet("/filtered", FilterAlertsHandler.Handle).WithName("FilterAlerts")
+            .WithSummary("Filter and search alerts across all customers; ticket creation remains limited to the user's customer")
+            .Produces<FilteredAlertsResponse>().Produces(401).Produces(403).ProducesValidationProblem();
 
         group.MapGet("/templates", ListAlertsHandler.HandleTemplates).WithName("ListAlertTemplates")
             .WithSummary("Get sample alert templates for the alert generator")
