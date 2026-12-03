@@ -83,6 +83,7 @@ export default function useAlerts(query) {
   const [error, setError] = useState('')
   const [claimNotice, setClaimNotice] = useState('')
   const [claimingAlertId, setClaimingAlertId] = useState(null)
+  const [deletingAlerts, setDeletingAlerts] = useState(false)
 
   const refreshAlerts = useCallback(async (signal) => {
     try {
@@ -178,6 +179,26 @@ export default function useAlerts(query) {
     }
   }, [])
 
+  const deleteAllAlerts = useCallback(async () => {
+    setDeletingAlerts(true)
+    setError('')
+
+    try {
+      const response = await fetch('/api/alerts', { method: 'DELETE' })
+      if (!response.ok) {
+        throw new Error(`Deleting alerts failed (${response.status}).`)
+      }
+
+      setAlerts([])
+      return true
+    } catch (requestError) {
+      setError(requestError.message)
+      return false
+    } finally {
+      setDeletingAlerts(false)
+    }
+  }, [])
+
   const claimAlert = useCallback(async (alertId) => {
     setClaimNotice('')
     setClaimingAlertId(alertId)
@@ -217,6 +238,8 @@ export default function useAlerts(query) {
     severityFilter,
     setSeverityFilter,
     metrics,
+    deletingAlerts,
+    deleteAllAlerts,
     addAlert,
     claimAlert,
     refreshAlerts,

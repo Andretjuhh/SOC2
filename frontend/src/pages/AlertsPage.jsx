@@ -18,6 +18,7 @@ function AlertsPage() {
     claimAlert,
     claimNotice,
     claimingAlertId,
+    simulationClock,
   } = useAlertData()
   const [alertVoorTicket, setAlertVoorTicket] = useState(null)
   const [selectedAlertId, setSelectedAlertId] = useState(null)
@@ -42,6 +43,7 @@ function AlertsPage() {
         claimAlert={claimAlert}
         claimingAlertId={claimingAlertId}
         onSelectAlert={setSelectedAlertId}
+        now={simulationClock.now}
       />
 
       {selectedAlertId !== null && (

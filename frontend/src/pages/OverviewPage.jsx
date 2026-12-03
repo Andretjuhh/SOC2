@@ -6,7 +6,18 @@ import useAlertData from '../features/alerts/state/useAlertData'
 const chartPoints = '0,118 40,108 80,112 120,78 160,88 200,62 240,74 280,44 320,56 360,30 400,48 440,37 480,55 520,23 560,39 600,15'
 
 function OverviewPage() {
-  const { alerts, metrics, loading, error, testTemplates, generator, resetAlertList } = useAlertData()
+  const {
+    alerts,
+    metrics,
+    loading,
+    error,
+    testTemplates,
+    generator,
+    resetAlertList,
+    deleteAllAlerts,
+    deletingAlerts,
+    simulationClock,
+  } = useAlertData()
   const activeCount = metrics.activeCount
   const severityCounts = metrics.severityCounts
   const displayedCount = loading || error ? '—' : activeCount
@@ -26,7 +37,12 @@ function OverviewPage() {
 
     </header>
 
-      <SlaOverviewMetrics alerts={alerts} loading={loading} error={error} />
+      <SlaOverviewMetrics
+        alerts={alerts}
+        loading={loading}
+        error={error}
+        now={simulationClock.now}
+      />
 
       <section className="metric-grid" aria-label="Security metrics">
         <article className="metric-card">
@@ -99,6 +115,9 @@ function OverviewPage() {
         templates={testTemplates}
         loading={loading}
         onReset={resetAlertList}
+        onDeleteAll={deleteAllAlerts}
+        deletingAlerts={deletingAlerts}
+        simulationClock={simulationClock}
       />
       </>
   )

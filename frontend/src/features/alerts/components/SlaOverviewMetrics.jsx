@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react'
-
 import { formatSlaCountdown } from '../utils/formatSlaCountdown'
 import {
   getSlaOverviewMetrics,
@@ -29,14 +27,7 @@ function getDeadlineDetail(deadline, stage) {
     : `${Math.ceil(deadline.remainingPercent)}% of the ${stage} SLA window remaining`
 }
 
-function SlaOverviewMetrics({ alerts, loading, error }) {
-  const [now, setNow] = useState(Date.now)
-
-  useEffect(() => {
-    const timerId = window.setInterval(() => setNow(Date.now()), 15000)
-    return () => window.clearInterval(timerId)
-  }, [])
-
+function SlaOverviewMetrics({ alerts, loading, error, now }) {
   const metrics = getSlaOverviewMetrics(alerts, now)
   const unavailable = loading || error
   const nearestResponse = formatSlaCountdown(metrics.nearestResponseDeadline?.deadline, now)

@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react'
-
 import AlertClaimAction from '../ownership/AlertClaimAction'
 import { formatSlaCountdown } from '../utils/formatSlaCountdown'
 import AlertSeverityFilters from './AlertSeverityFilters'
@@ -16,14 +14,8 @@ function AlertsTable({
   claimAlert,
   claimingAlertId,
   onSelectAlert,
+  now,
 }) {
-  const [now, setNow] = useState(Date.now)
-
-  useEffect(() => {
-    const timerId = window.setInterval(() => setNow(Date.now()), 15000)
-    return () => window.clearInterval(timerId)
-  }, [])
-
   return (
     <section className="panel alerts-panel" id="alerts">
       {claimNotice && <p role="status" aria-live="polite">{claimNotice}</p>}

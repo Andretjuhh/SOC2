@@ -115,6 +115,11 @@ Vite stuurt `/api`-verzoeken door naar `http://localhost:5294`.
 Gebruik je een andere backendpoort, wijzig dan de proxy in `frontend/vite.config.js` en herstart Vite.
 De alertlijst en de daarvan afgeleide tellingen worden elke 10 seconden vernieuwd.
 Na een mislukte aanvraag wordt opnieuw geprobeerd; bij netwerkherstel of terugkeer naar het tabblad volgt direct een nieuwe poging.
+Op de overviewpagina kan de alertgenerator de simulatieklok versnellen; op de hoogste stand gaan
+24 gesimuleerde uren voorbij in 10 echte seconden. De klok versnelt de SLA-countdowns in de interface;
+detectie- en reactietijdstempels in de database blijven echte tijden. De knop **Delete all alerts**
+verwijdert zonder extra bevestiging alle alerts uit de ontwikkeldatabase. Deze onbeschermde verwijderroute
+wordt uitsluitend in Development geregistreerd.
 
 ## Huidige inlogflow (US-01)
 

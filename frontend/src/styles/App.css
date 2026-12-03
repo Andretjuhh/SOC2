@@ -842,7 +842,7 @@
 
 .alert-generator {
   display: flex;
-  width: 220px;
+  width: min(340px, calc(100% - 34px));
   min-height: 154px;
   flex-direction: column;
   align-items: stretch;
@@ -902,6 +902,39 @@
   color: #f2a4ad;
   background: #352127;
   font-size: 10px;
+}
+
+.alert-generator-controls .alert-generator-delete {
+  grid-column: 1 / -1;
+  min-height: 30px;
+  border-color: #8d3942;
+  color: #f2939c;
+  background: #321b21;
+  font-size: 10px;
+}
+
+.alert-generator-time {
+  display: grid;
+  gap: 6px;
+  color: #a3a6b6;
+  font-size: 10px;
+}
+
+.alert-generator-time select {
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid #5c4030;
+  border-radius: 6px;
+  color: #f2c99d;
+  background: #1c1b21;
+  font: inherit;
+}
+
+.alert-generator-sim-time {
+  margin: -10px 0 0;
+  color: #818598;
+  font-size: 9px;
 }
 
 .alert-generator-controls button:disabled {
