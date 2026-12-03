@@ -48,6 +48,10 @@ function mapAlertData(data) {
       closedTimeValue = new Date(alert.closedTime).toLocaleString()
     }
 
+    const firstResponseTime = alert.firstResponseTime ?? null
+    const applicableSlaDeadline = alert.applicableSlaDeadline
+      ?? (firstResponseTime === null ? alert.responseSlaDeadline : alert.resolutionSlaDeadline)
+
     return {
       id: alert.alertId ?? alert.alertID,
       type: alertType,
@@ -58,7 +62,13 @@ function mapAlertData(data) {
       claimedByYou: alert.claimedByYou === true,
       target: alert.affectedAsset,
       time: new Date(alert.detectionTime).toLocaleTimeString(),
+      detectionTime: alert.detectionTime,
       closedTime: closedTimeValue,
+      firstResponseTime,
+      responseSlaDeadline: alert.responseSlaDeadline ?? null,
+      resolutionSlaDeadline: alert.resolutionSlaDeadline ?? null,
+      applicableSlaDeadline,
+      slaStage: firstResponseTime === null ? 'Respond by' : 'Resolve by',
     }
   })
 

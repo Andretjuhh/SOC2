@@ -13,7 +13,11 @@ public sealed record AlertResponse(
     string Priority,
     DateTime? FirstResponseTime,
     DateTime? ResponseSlaDeadline,
-    DateTime? ResolutionSlaDeadline)
+    DateTime? ResolutionSlaDeadline,
+    Guid KlantID,
+    Guid? AssignedUserId,
+    string? AssignedUserName,
+    string Status)
 {
     public static AlertResponse Van(Alert alert) => new(
         alert.AlertID,
@@ -25,5 +29,11 @@ public sealed record AlertResponse(
         SlaPriorityExtensions.FromSeverity(alert.Severity).Label(),
         alert.FirstResponseTime,
         alert.ResponseSlaDeadline,
-        alert.ResolutionSlaDeadline);
+        alert.ResolutionSlaDeadline,
+        alert.KlantID,
+        alert.AssignedUserId,
+        alert.AssignedUser?.Naam ?? alert.AssignedUser?.UserName,
+        alert.ClosedTime is not null
+            ? "Closed"
+            : alert.AssignedUserId is null ? "Open" : "InProgress");
 }

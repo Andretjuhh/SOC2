@@ -159,12 +159,12 @@ Test handmatig ook een geldig account, een fout wachtwoord, een inactief account
 Organisaties krijgen een eigen `SlaPolicy` met prioriteitsregels en een werktijdschema. De standaard is
 maandag-vrijdag, 09:00-17:00 UTC. Alle SLA-doelen tellen alleen binnen de ingestelde werktijden:
 
-| Prioriteit | Ernst | Reactiedoel | Oplosdoel |
-| --- | --- | --- | --- |
-| P1 | Critical | 15 minuten | 4 uur |
-| P2 | High | 60 minuten | 8 uur |
-| P3 | Medium | 4 uur | 24 uur |
-| P4 | Low | 1 werkdag | 5 werkdagen |
+| Prioriteit | Ernst    | Reactiedoel | Oplosdoel   |
+| ---------- | -------- | ----------- | ----------- |
+| P1         | Critical | 15 minuten  | 4 uur       |
+| P2         | High     | 60 minuten  | 8 uur       |
+| P3         | Medium   | 4 uur       | 24 uur      |
+| P4         | Low      | 1 werkdag   | 5 werkdagen |
 
 Bij het aanmaken van een alert worden de reactie- en oplosdeadline opgeslagen. De alertlijst sorteert
 eerst op prioriteit (severity) en daarna op de vroegste toepasselijke deadline. Het claimen van een alert
@@ -180,7 +180,3 @@ worden nog niet ondersteund. Het vrije-tekstveld `Klant.SLA` wordt hiervoor niet
 
 BACKEND STARTEN
 dotnet run --project backend/coreApi
-
-GUIDO ACOUNT:
-"naam": "Guido",
-"wachtwoord": "123456789ABCDEFG",

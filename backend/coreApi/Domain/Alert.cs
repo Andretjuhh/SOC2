@@ -14,7 +14,6 @@ public class Alert
     public Gebruiker? AssignedUser { get; set; }
 
 
-
     public DateTime DetectionTime { get; set; } //Time alert is detected
     public DateTime? ClosedTime { get; set; } //Time alert is closed
     public DateTime? FirstResponseTime { get; set; } //Time analist claims the alert for triage

@@ -48,10 +48,10 @@ public static class SlaDeadlineCalculator
     };
 
     private static DateTime AddBusinessDuration(
-        DateTimeOffset detectedAtUtc,
-        TimeSpan duration,
-        SlaPolicy policy,
-        TimeZoneInfo timeZone)
+            DateTimeOffset detectedAtUtc,
+            TimeSpan duration,
+            SlaPolicy policy,
+            TimeZoneInfo timeZone)
     {
         var remaining = duration;
         var localDate = TimeZoneInfo.ConvertTime(detectedAtUtc, timeZone).Date;

@@ -17,6 +17,7 @@ public static class GetAlertHandler
             return Results.Forbid();
 
         var alert = await db.Alerts.AsNoTracking()
+            .Include(item => item.AssignedUser)
             .SingleOrDefaultAsync(x => x.AlertID == id && x.KlantID == klantId, cancellationToken);
 
         return alert is null
