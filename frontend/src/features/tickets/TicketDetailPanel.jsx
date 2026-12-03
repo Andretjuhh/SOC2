@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { fetchTicketHistorie } from './api/ticketsApi'
+import TicketBewerken from './TicketBewerken'
+import Venster from './Venster'
 import { PRIORITEIT_STIJL, categorieLabel, formatDatumTijd, initialen, statusLabel } from './ticketLabels'
 import styles from './TicketPage.module.css'
+
+// Historie-regels die de backend zelf toevoegt (automatische statuscorrectie) hebben geen gebruiker
+const SYSTEEM_ID = '00000000-0000-0000-0000-000000000000'
 
 function useTicketHistorie(ticketId, laatstGewijzigdOp) {
   const [historie, setHistorie] = useState([])
@@ -32,17 +38,14 @@ function Gegeven({ label, children }) {
   )
 }
 
-function TicketDetailPanel({ ticket, onClose }) {
+function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false }) {
   const { historie, loading, error } = useTicketHistorie(ticket.ticketID, ticket.laatstGewijzigdOp)
 
-  useEffect(() => {
-    function onKeyDown(event) { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+
 
   return (
-    <aside className={styles.detail} aria-labelledby="ticket-detail-titel">
+    <Venster ingebed={ingebed} labelId="ticket-detail-titel" onClose={onClose}>
+      <div className={styles.detailInhoud}>
       <header className={styles.detailHeader}>
         <div>
           <span className={styles.nummer}>{ticket.ticketNummer}</span>
@@ -57,6 +60,11 @@ function TicketDetailPanel({ ticket, onClose }) {
           <i className={`severity-dot ${PRIORITEIT_STIJL[ticket.prioriteit]}-dot`} />{ticket.prioriteit}
         </span>
         <span className={styles.categorie}>{categorieLabel(ticket.categorie)}</span>
+        {ticket.caseNummer && (
+          <Link className={styles.caseBadge} to={`/cases?case=${ticket.caseID}`}>
+            Geëscaleerd naar {ticket.caseNummer}
+          </Link>
+        )}
       </div>
 
       <dl className={styles.gegevens}>
@@ -74,10 +82,13 @@ function TicketDetailPanel({ ticket, onClose }) {
         <Gegeven label="Afgerond">{formatDatumTijd(ticket.afgerondOp)}</Gegeven>
       </dl>
 
-      <section className={styles.sectie}>
-        <h3>Beschrijving</h3>
-        <p className={styles.tekst}>{ticket.beschrijving}</p>
-      </section>
+      {/* Bij een open ticket staat de beschrijving in het bewerkformulier hieronder */}
+      {ticket.status === 'Afgerond' && (
+        <section className={styles.sectie}>
+          <h3>Beschrijving</h3>
+          <p className={styles.tekst}>{ticket.beschrijving}</p>
+        </section>
+      )}
 
       {ticket.oplossing && (
         <section className={styles.sectie}>
@@ -85,6 +96,8 @@ function TicketDetailPanel({ ticket, onClose }) {
           <p className={styles.tekst}>{ticket.oplossing}</p>
         </section>
       )}
+
+      <TicketBewerken ticket={ticket} onGewijzigd={onGewijzigd} />
 
       <section className={styles.sectie}>
         <h3>Historie</h3>
@@ -101,15 +114,20 @@ function TicketDetailPanel({ ticket, onClose }) {
                 </div>
                 <p>{regel.omschrijving}</p>
                 <span className={styles.door}>
-                  door {regel.gebruikerNaam ?? 'onbekend'}
-                  {regel.gebruikersnaam && <span className={styles.gebruikersnaam}> @{regel.gebruikersnaam}</span>}
+                  {regel.gebruikerID === SYSTEEM_ID ? 'door het systeem' : (
+                    <>
+                      door {regel.gebruikerNaam ?? 'onbekend'}
+                      {regel.gebruikersnaam && <span className={styles.gebruikersnaam}> @{regel.gebruikersnaam}</span>}
+                    </>
+                  )}
                 </span>
               </li>
             ))}
           </ol>
         )}
       </section>
-    </aside>
+      </div>
+    </Venster>
   )
 }
 

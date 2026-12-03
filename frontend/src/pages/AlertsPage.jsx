@@ -34,6 +34,8 @@ function AlertsPage({ query, onQueryChange }) {
     claimAlert,
     claimNotice,
     claimingAlertId,
+  } = useAlertData();
+  const [alertVoorTicket, setAlertVoorTicket] = useState(null);
   } = useAlertData()
   const [alerts, setAlerts] = useState([])
   const [ticketsByAlert, setTicketsByAlert] = useState({})
@@ -51,6 +53,8 @@ function AlertsPage({ query, onQueryChange }) {
   const [error, setError] = useState('')
 
   function handleTicketAangemaakt(ticket) {
+    claimAlert(alertVoorTicket.id, ticket);
+    setAlertVoorTicket(null);
     setTicketsByAlert((current) => ({
       ...current,
       [alertVoorTicket.id]: ticket.ticketNummer ?? null,
@@ -389,9 +393,17 @@ function AlertsPage({ query, onQueryChange }) {
         />
       )}
 
-      <footer className="dashboard-footer"><span>Sentinel SOC <span className="footer-divider">·</span> Demo dashboard with sample data</span><span>Last updated just now <i className="status-dot" /></span></footer>
+      <footer className="dashboard-footer">
+        <span>
+          Sentinel SOC <span className="footer-divider">·</span> Demo dashboard
+          with sample data
+        </span>
+        <span>
+          Last updated just now <i className="status-dot" />
+        </span>
+      </footer>
     </section>
-  )
+  );
 }
 
-export default AlertsPage
+export default AlertsPage;
