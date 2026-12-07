@@ -16,8 +16,14 @@ public static class CreateAlertHandler
         CancellationToken cancellationToken)
     {
         var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
-        if (user is null || user.KlantID is not Guid customerId || !AlertToegang.MagSchrijven(user))
+        if (user is null || !AlertToegang.MagSchrijven(user))
             return Results.Forbid();
+
+        var klantId = request.KlantId ?? user.KlantID;
+        if (!RechtenMatrix.IsBeheerder(user) && klantId != user.KlantID)
+            return Results.Forbid();
+        if (klantId is not Guid customerId || !await db.Klanten.AnyAsync(klant => klant.KlantID == customerId && klant.isActief, cancellationToken))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["klantId"] = ["Kies een actieve klant."] });
 
         var validationResult = ValidateRequest(request);
         if (validationResult is not null)

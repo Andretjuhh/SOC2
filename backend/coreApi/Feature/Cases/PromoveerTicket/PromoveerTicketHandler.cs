@@ -20,7 +20,7 @@ public static class PromoveerTicketHandler
 
         // 2. Ticket ophalen (alleen van de eigen klant)
         var ticket = await db.Tickets
-            .SingleOrDefaultAsync(x => x.TicketID == id && x.KlantID == gebruiker.KlantID, ct);
+            .SingleOrDefaultAsync(x => x.TicketID == id && (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID), ct);
         if (ticket is null)
             return Results.NotFound(new { melding = "Ticket niet gevonden." });
 
@@ -47,7 +47,7 @@ public static class PromoveerTicketHandler
         {
             // Bestaande case: moet van dezelfde klant zijn en nog open staan
             var bestaand = await db.Cases
-                .SingleOrDefaultAsync(x => x.CaseID == request.CaseID && x.KlantID == gebruiker.KlantID, ct);
+                .SingleOrDefaultAsync(x => x.CaseID == request.CaseID && x.KlantID == ticket.KlantID, ct);
             if (bestaand is null)
                 return CaseResponse.NietGevonden();
             if (bestaand.Status == CaseStatus.Afgesloten)
@@ -64,7 +64,7 @@ public static class PromoveerTicketHandler
                 Beschrijving = request.Beschrijving!.Trim(),
                 Prioriteit = request.Prioriteit!.Value,
                 Status = CaseStatus.Open,
-                KlantID = gebruiker.KlantID!.Value,
+                KlantID = ticket.KlantID,
                 AangemaaktDoor = gebruiker.Id
             };
             db.Cases.Add(zaak);
@@ -99,7 +99,7 @@ public static class PromoveerTicketHandler
             return TicketToegang.ConflictMelding();
         }
 
-        var resultaat = await CaseResponse.LaadAsync(db, zaak.CaseID, gebruiker.KlantID, ct);
+        var resultaat = await CaseResponse.LaadAsync(db, zaak.CaseID, zaak.KlantID, ct);
         return Results.Ok(resultaat);
     }
 }

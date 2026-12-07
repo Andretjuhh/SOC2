@@ -4,6 +4,12 @@ import { filterAlerts } from '../utils/filterAlerts'
 import { getAlertMetrics } from '../utils/getAlertMetrics'
 import { startAlertPolling } from './alertPolling'
 
+function foutmelding(response, tekst) {
+  if (response.status === 401) return 'Je bent niet ingelogd. Log opnieuw in.'
+  if (response.status === 403) return 'Je hebt geen rechten voor deze actie.'
+  return `${tekst} (${response.status}).`
+}
+
 async function fetchAlerts(url, signal) {
   const requestConfig = { signal }
   const response = await fetch(url, requestConfig)
@@ -11,9 +17,7 @@ async function fetchAlerts(url, signal) {
   const requestWasSuccessful = response.ok
 
   if (requestWasSuccessful === false) {
-    const statusCode = response.status
-    const errorMessage = `Request to ${url} failed (${statusCode}).`
-    throw new Error(errorMessage)
+    throw new Error(foutmelding(response, 'Alerts laden is mislukt'))
   }
 
   const data = await response.json()
@@ -166,7 +170,7 @@ export default function useAlerts(query, now) {
       })
 
       if (response.ok === false) {
-        throw new Error(`Creating alert failed (${response.status}).`)
+        throw new Error(foutmelding(response, 'Alert aanmaken is mislukt'))
       }
 
       const createdAlert = await response.json()
@@ -186,7 +190,7 @@ export default function useAlerts(query, now) {
     try {
       const response = await fetch('/api/alerts', { method: 'DELETE' })
       if (!response.ok) {
-        throw new Error(`Deleting alerts failed (${response.status}).`)
+        throw new Error(foutmelding(response, 'Alerts verwijderen is mislukt'))
       }
 
       setAlerts([])
@@ -214,7 +218,7 @@ export default function useAlerts(query, now) {
       }
 
       if (response.ok === false) {
-        throw new Error(`Claiming alert failed (${response.status}).`)
+        throw new Error(foutmelding(response, 'Alert claimen is mislukt'))
       }
 
       const claimedAlert = await response.json()

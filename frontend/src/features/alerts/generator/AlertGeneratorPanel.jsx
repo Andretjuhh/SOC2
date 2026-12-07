@@ -88,14 +88,14 @@ export default function AlertGeneratorPanel({
         >
           Reload
         </GeneratorButton>
-        <GeneratorButton
-          label="Delete all alerts for this organization"
+        {onDeleteAll && <GeneratorButton
+          label="Delete all alerts from the development database"
           onClick={onDeleteAll}
           disabled={loading || deletingAlerts}
           className="alert-generator-delete"
         >
           {deletingAlerts ? 'Deleting…' : 'Delete all alerts'}
-        </GeneratorButton>
+        </GeneratorButton>}
       </div>
     </section>
   )

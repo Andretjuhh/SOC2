@@ -6,7 +6,7 @@ public static class CreateKlantEndpoint
     {
         return routeGroupBuilder
             .MapPost("", CreateKlantHandler.CreateKlantHandle)
-            .WithName("CreateKlant")
+            .WithName("CreateKlant").RequireAuthorization()
             .Produces<CreateKlantResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem();
     }

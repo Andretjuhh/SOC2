@@ -13,6 +13,32 @@ namespace CoreApi.Tests;
 
 public sealed class RechtenTests : MfaTestBase
 {
+    [Theory]
+    [InlineData("Geen toegang", "")]
+    [InlineData("Klant", "dashboard.lezen,alerts.lezen,tickets.lezen")]
+    [InlineData("SOC-analist", "dashboard.lezen,alerts.lezen,alerts.schrijven,alerts.claimen,tickets.lezen,tickets.schrijven")]
+    [InlineData("Beheerder", "dashboard.lezen,alerts.lezen,alerts.schrijven,alerts.claimen,tickets.lezen,tickets.schrijven,gebruikers.beheren")]
+    public void Matrix_BevatAlleenDeAfgesprokenRechten(string rol, string rechten)
+    {
+        var verwacht = rechten.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(verwacht.Order(), RechtenMatrix.VoorRol(rol).Order());
+        Assert.Empty(RechtenMatrix.VoorRol("Onbekende rol"));
+    }
+
+    [Fact]
+    public void InactieveBeheerder_HeeftGeenToegang()
+    {
+        var gebruiker = new Gebruiker { IsActief = false, Rol = new Rol
+        {
+            Naam = RechtenMatrix.Beheerder,
+            Rechten = RechtenMatrix.VoorRol(RechtenMatrix.Beheerder).Select(naam => new Recht { Naam = naam }).ToList()
+        }};
+        Assert.False(TicketToegang.MagSchrijven(gebruiker));
+        Assert.False(AlertToegang.MagLezen(gebruiker));
+        Assert.False(RechtenMatrix.IsBeheerder(gebruiker));
+        Assert.False(GetMeResponse.Van(gebruiker).MagDashboard);
+    }
+
     [Fact]
     public async Task NieuwAccount_StartZonderRechtenEnKanGeenAlertClaimen()
     {

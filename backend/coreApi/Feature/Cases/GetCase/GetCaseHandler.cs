@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CoreApi.Data;
+using CoreApi.Domain;
 using CoreApi.Features.Tickets;
 
 namespace CoreApi.Features.Cases.GetCase;
@@ -15,7 +16,7 @@ public static class GetCaseHandler
             return Results.Problem(statusCode: 403, title: "Je hebt geen rechten om cases te bekijken.");
 
         // Een case van een andere klant geeft 404
-        var zaak = await CaseResponse.LaadAsync(db, id, gebruiker.KlantID, ct);
+        var zaak = await CaseResponse.LaadAsync(db, id, gebruiker.KlantID, ct, RechtenMatrix.IsBeheerder(gebruiker));
         return zaak is null ? CaseResponse.NietGevonden() : Results.Ok(zaak);
     }
 }

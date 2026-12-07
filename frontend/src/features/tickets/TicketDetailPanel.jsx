@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import SessionContext from '../auth/SessionContext'
+import { useEffect, useState, useContext } from 'react'
 import { Link } from 'react-router-dom'
 
 import { fetchTicketHistorie } from './api/ticketsApi'
@@ -39,6 +40,8 @@ function Gegeven({ label, children }) {
 }
 
 function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false }) {
+  const gebruiker = useContext(SessionContext)
+  const magSchrijven = gebruiker?.rechten?.includes('tickets.schrijven')
   const { historie, loading, error } = useTicketHistorie(ticket.ticketID, ticket.laatstGewijzigdOp)
 
 
@@ -83,7 +86,7 @@ function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false }) {
       </dl>
 
       {/* Bij een open ticket staat de beschrijving in het bewerkformulier hieronder */}
-      {ticket.status === 'Afgerond' && (
+      {(ticket.status === 'Afgerond' || !magSchrijven) && (
         <section className={styles.sectie}>
           <h3>Beschrijving</h3>
           <p className={styles.tekst}>{ticket.beschrijving}</p>
@@ -97,7 +100,7 @@ function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false }) {
         </section>
       )}
 
-      <TicketBewerken ticket={ticket} onGewijzigd={onGewijzigd} />
+      {magSchrijven ? <TicketBewerken ticket={ticket} onGewijzigd={onGewijzigd} /> : <p>Alleen bekijken: je hebt geen rechten om tickets te wijzigen.</p>}
 
       <section className={styles.sectie}>
         <h3>Historie</h3>

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CoreApi.Data;
+using CoreApi.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Alerts.FilterAlerts;
@@ -44,8 +45,10 @@ public static class FilterAlertsHandler
         int pageSize = 100)
     {
         var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
-        if (user?.KlantID is not Guid ownCustomerId || user.Klant is null)
+        if (user is null || !AlertToegang.MagLezen(user))
             return Results.Forbid();
+        var ownCustomerId = user.KlantID;
+        var beheerder = RechtenMatrix.IsBeheerder(user);
 
         var errors = new Dictionary<string, string[]>();
         string? normalizedPriority = null;
@@ -125,6 +128,8 @@ public static class FilterAlertsHandler
             return Results.ValidationProblem(errors);
 
         var alerts = db.Alerts.AsNoTracking();
+        if (!beheerder)
+            alerts = alerts.Where(alert => alert.KlantID == ownCustomerId);
 
         if (selectedCustomerIds.Length > 0)
             alerts = alerts.Where(alert => selectedCustomerIds.Contains(alert.KlantID));
@@ -198,6 +203,7 @@ public static class FilterAlertsHandler
             .ToArray();
 
         var customers = await db.Klanten.AsNoTracking()
+            .Where(customer => beheerder || customer.KlantID == ownCustomerId)
             .OrderBy(customer => customer.naam)
             .Select(customer => new AlertCustomerOption(customer.KlantID.ToString(), customer.naam))
             .ToArrayAsync(cancellationToken);
@@ -208,6 +214,6 @@ public static class FilterAlertsHandler
             totalCount,
             items,
             customers,
-            ownCustomerId.ToString()));
+            ownCustomerId?.ToString() ?? ""));
     }
 }

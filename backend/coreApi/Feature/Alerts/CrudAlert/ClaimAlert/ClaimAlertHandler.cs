@@ -12,8 +12,10 @@ public static class ClaimAlertHandler
     {
         // 1. Get the logged-in user and organization.
         var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
-        if (user is null || user.KlantID is not Guid customerId || !AlertToegang.MagClaimen(user))
+        if (user is null || !AlertToegang.MagClaimen(user))
             return Results.Forbid();
+
+        var customerId = RechtenMatrix.IsBeheerder(user) ? (Guid?)null : user.KlantID;
 
         // 2. Try to claim the alert in the database.
         var affectedRows = await ClaimAlert(id, customerId, user.Id, db, cancellationToken);
@@ -29,7 +31,7 @@ public static class ClaimAlertHandler
 
     private static async Task<int> ClaimAlert(
         int alertId,
-        Guid customerId,
+        Guid? customerId,
         Guid userId,
         SOC2DBContext db,
         CancellationToken cancellationToken)
@@ -39,7 +41,7 @@ public static class ClaimAlertHandler
         return await db.Alerts
             .Where(alert =>
                 alert.AlertID == alertId &&
-                alert.KlantID == customerId &&
+                (customerId == null || alert.KlantID == customerId) &&
                 alert.AssignedUserId == null)
             .ExecuteUpdateAsync(
                 setters => setters
@@ -50,14 +52,14 @@ public static class ClaimAlertHandler
 
     private static async Task<Alert?> GetAlert(
         int alertId,
-        Guid customerId,
+        Guid? customerId,
         SOC2DBContext db,
         CancellationToken cancellationToken)
     {
         return await db.Alerts.AsNoTracking()
             .Include(item => item.AssignedUser)
             .SingleOrDefaultAsync(
-                item => item.AlertID == alertId && item.KlantID == customerId,
+                item => item.AlertID == alertId && (customerId == null || item.KlantID == customerId),
                 cancellationToken);
     }
 

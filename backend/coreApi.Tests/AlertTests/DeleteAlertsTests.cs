@@ -13,9 +13,12 @@ public sealed class DeleteAlertsTests(TicketTestDatabase database)
     [Fact]
     public async Task DeleteAlerts_RemovesAlertsAcrossAllCustomers()
     {
-        await AlertTestDataFactory.CreateAsync(database);
+        var scenario = await AlertTestDataFactory.CreateAsync(database);
         await using (var setupDb = database.NieuweContext())
         {
+            var beheerder = await setupDb.Gebruikers.Include(user => user.Rol).ThenInclude(rol => rol.Rechten).SingleAsync(user => user.Id == scenario.FirstUserId);
+            beheerder.Rol.Naam = RechtenMatrix.Beheerder;
+            beheerder.Rol.Rechten.Add(new Recht { Naam = RechtenMatrix.GebruikersBeheren });
             var otherCustomer = new Klant
             {
                 naam = "Other alert customer",
@@ -37,7 +40,7 @@ public sealed class DeleteAlertsTests(TicketTestDatabase database)
         {
             var result = await DeleteAlertsHandler.Handle(
                 deleteDb,
-                CancellationToken.None);
+                CancellationToken.None, scenario.FirstUser);
 
             Assert.Equal(2, Assert.IsType<Ok<int>>(result).Value);
         }

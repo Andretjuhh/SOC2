@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import SessionContext from '../features/auth/SessionContext'
+import { useMemo, useState, useContext } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import CreateTicketDialog from '../features/tickets/CreateTicketDialog'
@@ -12,6 +13,8 @@ import styles from '../features/tickets/TicketPage.module.css'
 const ALLE = 'Alle'
 
 function TicketPage() {
+  const gebruiker = useContext(SessionContext)
+  const magSchrijven = gebruiker?.rechten?.includes('tickets.schrijven')
   const { tickets, loading, error, herlaad } = useTickets()
   const [statusFilter, setStatusFilter] = useState(ALLE)
   const [zoekterm, setZoekterm] = useState('')
@@ -64,9 +67,9 @@ function TicketPage() {
           <button type="button" className={styles.knop} onClick={herlaad} disabled={loading}>
             {loading ? 'Laden…' : 'Vernieuwen'}
           </button>
-          <button type="button" className={`${styles.knop} ${styles.knopNieuw}`} onClick={() => { setSucces(''); setNieuwOpen(true) }}>
+          {magSchrijven && <button type="button" className={`${styles.knop} ${styles.knopNieuw}`} onClick={() => { setSucces(''); setNieuwOpen(true) }}>
             + Nieuw ticket
-          </button>
+          </button>}
         </div>
       </header>
 

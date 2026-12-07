@@ -1,10 +1,18 @@
+using System.Security.Claims;
+using CoreApi.Domain;
+using CoreApi.Features.Tickets;
+
 namespace CoreApi.Features.Klant.CreateKlant;
 
 public static class CreateKlantHandler
 {
     public static async Task<IResult> CreateKlantHandle(CreateKlantRequest request,
-        CoreApi.Data.SOC2DBContext db, CancellationToken ct)
+        CoreApi.Data.SOC2DBContext db, CancellationToken ct, ClaimsPrincipal principal)
     {
+        var gebruiker = await TicketToegang.HaalGebruikerOp(principal, db, ct);
+        if (gebruiker is null || !RechtenMatrix.IsBeheerder(gebruiker))
+            return Results.Forbid();
+
         if (string.IsNullOrWhiteSpace(request.Naam) || !System.Net.Mail.MailAddress.TryCreate(request.Email, out _))
             return Results.ValidationProblem(new Dictionary<string, string[]>
                 { ["klant"] = ["Vul een naam en geldig e-mailadres in."] });

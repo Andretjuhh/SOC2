@@ -146,7 +146,7 @@ function OverviewPage() {
           templates={testTemplates}
           loading={loading}
           onReset={resetAlertList}
-          onDeleteAll={deleteAllAlerts}
+          onDeleteAll={import.meta.env.DEV && gebruiker.magGebruikersBeheren ? deleteAllAlerts : null}
           deletingAlerts={deletingAlerts}
           simulationClock={simulationClock}
         />

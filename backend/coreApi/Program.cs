@@ -78,6 +78,7 @@ if (app.Environment.IsDevelopment())
         .RequireRateLimiting("login");
     app.MapGroup("/api/klanten").WithTags("Klanten").MapCreateKlantEndpoint();
     app.MapDelete("/api/alerts", DeleteAlertsHandler.Handle)
+        .RequireAuthorization()
         .WithName("DeleteAllAlertsForDevelopment")
         .WithTags("Alerts")
         .WithSummary("Delete all alerts from the development database")

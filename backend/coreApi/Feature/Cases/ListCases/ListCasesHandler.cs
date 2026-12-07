@@ -29,7 +29,7 @@ public static class ListCasesHandler
 
         // Alleen cases van de eigen klant, nieuwste eerst
         var regels = await db.Cases.AsNoTracking()
-            .Where(x => x.KlantID == gebruiker.KlantID)
+            .Where(x => (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID))
             .OrderByDescending(x => x.AangemaaktOp)
             .Select(x => new { x.CaseID, x.Titel, x.Prioriteit, x.Status, AantalTickets = x.Tickets.Count, x.AangemaaktOp })
             .ToListAsync(ct);

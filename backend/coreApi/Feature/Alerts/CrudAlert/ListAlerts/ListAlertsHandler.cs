@@ -15,12 +15,12 @@ public static class ListAlertsHandler
         CancellationToken cancellationToken)
     {
         var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
-        if (user is null || user.KlantID is not Guid customerId || !AlertToegang.MagLezen(user))
+        if (user is null || !AlertToegang.MagLezen(user))
             return Results.Forbid();
 
         var query = db.Alerts.AsNoTracking()
             .Include(alert => alert.AssignedUser)
-            .Where(alert => alert.KlantID == customerId)
+            .Where(alert => (RechtenMatrix.IsBeheerder(user) || alert.KlantID == user.KlantID))
             .Where(alert => alert.ClosedTime == null);
 
         query = status switch
