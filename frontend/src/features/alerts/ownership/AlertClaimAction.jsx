@@ -1,5 +1,3 @@
-import styles from './AlertClaimAction.module.css'
-
 function AlertClaimAction({ claimedByYou, claimedByOther, owner, claiming, onClaim }) {
   if (claimedByYou) {
     return (
@@ -19,7 +17,7 @@ function AlertClaimAction({ claimedByYou, claimedByOther, owner, claiming, onCla
   }
 
   return (
-    <button className={styles.button} onClick={onClaim} type="button" disabled={claiming}>
+    <button className="alert-claim-action__button" onClick={onClaim} type="button" disabled={claiming}>
       {claiming ? 'Claiming…' : 'Claim'}
     </button>
   )

@@ -214,7 +214,3 @@ Test handmatig ook een geldig account, een fout wachtwoord, een inactief account
 
 BACKEND STARTEN
 dotnet run --project backend/coreApi
-
-GUIDO ACOUNT:
-"naam": "Guido",
-"wachtwoord": "123456789ABCDEFG",

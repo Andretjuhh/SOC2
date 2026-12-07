@@ -8,6 +8,8 @@ using CoreApi.Features.Gebruikers.CreateGebruiker;
 using CoreApi.Features.Gebruikers.Beheer;
 using CoreApi.Features.Klant.CreateKlant;
 using CoreApi.Features.Alerts;
+using CoreApi.Features.Alerts.CrudAlert.DeleteAlerts;
+using CoreApi.Features.Cases;
 using CoreApi.Features.Tickets;
 using Microsoft.EntityFrameworkCore;
 

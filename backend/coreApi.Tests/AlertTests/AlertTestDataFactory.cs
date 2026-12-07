@@ -27,6 +27,18 @@ internal static class AlertTestDataFactory
         };
         customer.SlaPolicy = SlaPolicyDefaults.CreateFor(customer.KlantID);
         var role = new Rol { Naam = $"alert-test-{suffix}" };
+        foreach (var permission in new[]
+                 {
+                     RechtenMatrix.AlertsLezen,
+                     RechtenMatrix.AlertsSchrijven,
+                     RechtenMatrix.AlertsClaimen
+                 })
+        {
+            role.Rechten.Add(
+                await db.Rechten.SingleOrDefaultAsync(recht => recht.Naam == permission)
+                ?? new Recht { Naam = permission });
+        }
+
         var first = CreateUser($"alert-first-{suffix}", "First analyst", customer, role);
         var second = CreateUser($"alert-second-{suffix}", "Second analyst", customer, role);
         var alert = new Alert
