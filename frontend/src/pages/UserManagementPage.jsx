@@ -111,6 +111,14 @@ export default function UserManagementPage() {
             <button type="button" className="btn primary" onClick={() => navigate('/usermanagement/register')}>
               Gebruiker registreren
             </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={!selected}
+              onClick={() => navigate('/usermanagement/' + selected.id + '/edit')}
+            >
+              Gebruiker bewerken
+            </button>
           </div>
         </section>
 
@@ -123,31 +131,18 @@ export default function UserManagementPage() {
           {rollenFout && <p className="field-error" role="alert">{rollenFout}</p>}
 
           {selected ? (
-            <>
-              <p className="um-role-intro">
-                {selected.rol}
-                <span>{selectedRol ? selectedRol.beschrijving : ''}</span>
-              </p>
-
-              <ul className="um-perms">
-                {PERMISSIONS.map((permission) => {
-                  const allowed = selectedRechten.includes(permission.key)
-                  return (
-                    <li key={permission.key} className={allowed ? 'allowed' : 'denied'}>
-                      <span className="um-check" aria-hidden="true">{allowed ? '+' : '-'}</span>
-                      {permission.label}
-                      <span className="sr-only">{allowed ? ' (toegestaan)' : ' (geen toegang)'}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-
-              <div className="um-footer">
-                <button type="button" className="btn" onClick={() => navigate('/usermanagement/' + selected.id + '/edit')}>
-                  Gebruiker bewerken
-                </button>
-              </div>
-            </>
+            <ul className="um-perms">
+              {PERMISSIONS.map((permission) => {
+                const allowed = selectedRechten.includes(permission.key)
+                return (
+                  <li key={permission.key} className={allowed ? 'allowed' : 'denied'}>
+                    <span className="um-check" aria-hidden="true">{allowed ? '+' : '-'}</span>
+                    {permission.label}
+                    <span className="sr-only">{allowed ? ' (toegestaan)' : ' (geen toegang)'}</span>
+                  </li>
+                )
+              })}
+            </ul>
           ) : (
             <p className="um-role-intro">Selecteer een gebruiker om de rechten te bekijken.</p>
           )}

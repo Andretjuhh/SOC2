@@ -18,6 +18,8 @@ function OverviewPage() {
     testTemplates,
     generator,
     resetAlertList,
+    deleteAllAlerts,
+    deletingAlerts,
     simulationClock,
   } = useAlertData()
   const [gebruikersnaam, setGebruikersnaam] = useState('')
@@ -138,13 +140,18 @@ function OverviewPage() {
           </div>
         </article>
       </section>
-      {gebruiker?.rechten.includes('alerts.schrijven') && <AlertGeneratorPanel
-        generator={generator}
-        templates={testTemplates}
-        loading={loading}
-        onReset={resetAlertList}
-      />}
-      </>
+      {gebruiker?.rechten.includes('alerts.schrijven') && (
+        <AlertGeneratorPanel
+          generator={generator}
+          templates={testTemplates}
+          loading={loading}
+          onReset={resetAlertList}
+          onDeleteAll={deleteAllAlerts}
+          deletingAlerts={deletingAlerts}
+          simulationClock={simulationClock}
+        />
+      )}
+    </>
   )
 }
 
