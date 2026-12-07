@@ -35,6 +35,9 @@ namespace coreApi.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("AssignedUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("ClosedTime")
                         .HasColumnType("datetime2");
 
@@ -46,8 +49,17 @@ namespace coreApi.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<DateTime?>("FirstResponseTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid>("KlantID")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ResolutionSlaDeadline")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ResponseSlaDeadline")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Severity")
                         .IsRequired()
@@ -56,9 +68,106 @@ namespace coreApi.Migrations
 
                     b.HasKey("AlertID");
 
+                    b.HasIndex("AssignedUserId");
+
                     b.HasIndex("KlantID");
 
                     b.ToTable("Alerts");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.Case", b =>
+                {
+                    b.Property<int>("CaseID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CaseID"));
+
+                    b.Property<Guid>("AangemaaktDoor")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AangemaaktOp")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("AfgeslotenOp")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Beschrijving")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("KlantID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Prioriteit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("RootCause")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Titel")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<byte[]>("Versie")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("CaseID");
+
+                    b.HasIndex("KlantID");
+
+                    b.ToTable("Cases");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.CaseTijdlijnItem", b =>
+                {
+                    b.Property<int>("CaseTijdlijnItemID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CaseTijdlijnItemID"));
+
+                    b.Property<string>("Beschrijving")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("CaseID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Fase")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Systeem")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("Tijdstip")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ToegevoegdDoor")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ToegevoegdOp")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CaseTijdlijnItemID");
+
+                    b.HasIndex("CaseID", "Tijdstip");
+
+                    b.ToTable("CaseTijdlijn", (string)null);
                 });
 
             modelBuilder.Entity("CoreApi.Domain.Gebruiker", b =>
@@ -138,7 +247,9 @@ namespace coreApi.Migrations
                     b.HasIndex("KlantID");
 
                     b.HasIndex("NormalizedEmail")
-                        .HasDatabaseName("EmailIndex");
+                        .IsUnique()
+                        .HasDatabaseName("EmailIndex")
+                        .HasFilter("[NormalizedEmail] IS NOT NULL");
 
                     b.HasIndex("NormalizedUserName")
                         .IsUnique()
@@ -225,6 +336,55 @@ namespace coreApi.Migrations
                     b.ToTable("Rollen");
                 });
 
+            modelBuilder.Entity("CoreApi.Domain.SlaPolicy", b =>
+                {
+                    b.Property<Guid>("KlantID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<TimeOnly>("BusinessDayEnd")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("BusinessDayStart")
+                        .HasColumnType("time");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("WorkingDaysMask")
+                        .HasColumnType("int");
+
+                    b.HasKey("KlantID");
+
+                    b.ToTable("SlaPolicies");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.SlaPriorityRule", b =>
+                {
+                    b.Property<Guid>("KlantID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ResolutionTarget")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ResolutionTargetUnit")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ResponseTarget")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ResponseTargetUnit")
+                        .HasColumnType("int");
+
+                    b.HasKey("KlantID", "Priority");
+
+                    b.ToTable("SlaPriorityRules");
+                });
+
             modelBuilder.Entity("CoreApi.Domain.Ticket", b =>
                 {
                     b.Property<int>("TicketID")
@@ -242,9 +402,15 @@ namespace coreApi.Migrations
                     b.Property<DateTime?>("AfgerondOp")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("AlertID")
+                        .HasColumnType("int");
+
                     b.Property<string>("Beschrijving")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("CaseID")
+                        .HasColumnType("int");
 
                     b.Property<string>("Categorie")
                         .IsRequired()
@@ -279,6 +445,12 @@ namespace coreApi.Migrations
                         .HasColumnType("rowversion");
 
                     b.HasKey("TicketID");
+
+                    b.HasIndex("AlertID")
+                        .IsUnique()
+                        .HasFilter("[AlertID] IS NOT NULL");
+
+                    b.HasIndex("CaseID");
 
                     b.HasIndex("KlantID");
 
@@ -399,13 +571,42 @@ namespace coreApi.Migrations
 
             modelBuilder.Entity("CoreApi.Domain.Alert", b =>
                 {
+                    b.HasOne("CoreApi.Domain.Gebruiker", "AssignedUser")
+                        .WithMany("AssignedAlerts")
+                        .HasForeignKey("AssignedUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CoreApi.Domain.Klant", "Klant")
                         .WithMany("Alerts")
                         .HasForeignKey("KlantID")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("AssignedUser");
+
                     b.Navigation("Klant");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.Case", b =>
+                {
+                    b.HasOne("CoreApi.Domain.Klant", "Klant")
+                        .WithMany()
+                        .HasForeignKey("KlantID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Klant");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.CaseTijdlijnItem", b =>
+                {
+                    b.HasOne("CoreApi.Domain.Case", "Case")
+                        .WithMany("Tijdlijn")
+                        .HasForeignKey("CaseID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Case");
                 });
 
             modelBuilder.Entity("CoreApi.Domain.Gebruiker", b =>
@@ -426,13 +627,49 @@ namespace coreApi.Migrations
                     b.Navigation("Rol");
                 });
 
+            modelBuilder.Entity("CoreApi.Domain.SlaPolicy", b =>
+                {
+                    b.HasOne("CoreApi.Domain.Klant", "Klant")
+                        .WithOne("SlaPolicy")
+                        .HasForeignKey("CoreApi.Domain.SlaPolicy", "KlantID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Klant");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.SlaPriorityRule", b =>
+                {
+                    b.HasOne("CoreApi.Domain.SlaPolicy", "Policy")
+                        .WithMany("Rules")
+                        .HasForeignKey("KlantID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Policy");
+                });
+
             modelBuilder.Entity("CoreApi.Domain.Ticket", b =>
                 {
+                    b.HasOne("CoreApi.Domain.Alert", "Alert")
+                        .WithMany()
+                        .HasForeignKey("AlertID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CoreApi.Domain.Case", "Case")
+                        .WithMany("Tickets")
+                        .HasForeignKey("CaseID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CoreApi.Domain.Klant", "Klant")
                         .WithMany()
                         .HasForeignKey("KlantID")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Alert");
+
+                    b.Navigation("Case");
 
                     b.Navigation("Klant");
                 });
@@ -490,16 +727,35 @@ namespace coreApi.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CoreApi.Domain.Case", b =>
+                {
+                    b.Navigation("Tickets");
+
+                    b.Navigation("Tijdlijn");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.Gebruiker", b =>
+                {
+                    b.Navigation("AssignedAlerts");
+                });
+
             modelBuilder.Entity("CoreApi.Domain.Klant", b =>
                 {
                     b.Navigation("Alerts");
 
                     b.Navigation("Gebruikers");
+
+                    b.Navigation("SlaPolicy");
                 });
 
             modelBuilder.Entity("CoreApi.Domain.Rol", b =>
                 {
                     b.Navigation("Gebruikers");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.SlaPolicy", b =>
+                {
+                    b.Navigation("Rules");
                 });
 
             modelBuilder.Entity("CoreApi.Domain.Ticket", b =>

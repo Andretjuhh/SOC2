@@ -12,7 +12,7 @@ export function startAlertGenerator(templates, onAlert, intervalMs) {
     onAlert({
       ...template,
       id: `generated-${nextGeneratedId++}`,
-      status: 'New',
+      status: 'Open',
       time: now.toLocaleTimeString(),
       closedTime: null,
     })
