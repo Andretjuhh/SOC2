@@ -19,7 +19,7 @@ public static class UpdateTicketHandler
 
         // 2. Ticket ophalen (alleen van de eigen klant)
         var ticket = await db.Tickets
-            .SingleOrDefaultAsync(x => x.TicketID == id && (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID), ct);
+            .SingleOrDefaultAsync(x => x.TicketID == id && x.KlantID == gebruiker.KlantID, ct);
         if (ticket is null)
             return Results.NotFound(new { melding = "Ticket niet gevonden." });
 
@@ -27,13 +27,10 @@ public static class UpdateTicketHandler
         if (ticket.Status == TicketStatus.Afgerond)
             return Results.Problem(statusCode: 409, title: "Een afgerond ticket kan niet meer worden bewerkt.");
 
-        // 4. De versie is verplicht voordat we op een conflict kunnen controleren
-        if (request.Versie is null || request.Versie.Length == 0)
-            return Results.ValidationProblem(new Dictionary<string, string[]>
-                { ["versie"] = ["Stuur de versie van het ticket mee."] });
+        // 4. Invoer controleren
 
-        // UU6b: heeft iemand anders het ticket intussen gewijzigd?
-        if (!ticket.Versie.SequenceEqual(request.Versie))
+                // UU6b: heeft iemand anders het ticket intussen gewijzigd?
+        if (!ticket.Versie.SequenceEqual(request.Versie!))
             return TicketToegang.ConflictMelding();
 
         var fout = request.Valideer();
@@ -67,22 +64,6 @@ public static class UpdateTicketHandler
         {
             wijzigingen.Add($"Status: {ticket.Status} -> {request.Status}");
             ticket.Status = request.Status.Value;
-        }
-
-        // Statusregel: wie de beschrijving aanpast is ermee bezig, en een ticket met bevindingen
-        // of in een case mag niet op Open staan. Bewust terugzetten naar Open kan dan niet.
-        if (ticket.Status == TicketStatus.Open)
-        {
-            var beschrijvingGewijzigd = wijzigingen.Contains("Beschrijving gewijzigd");
-            if (beschrijvingGewijzigd || !TicketRegels.MagOpenZijn(ticket))
-            {
-                if (request.Status == TicketStatus.Open && !TicketRegels.MagOpenZijn(ticket))
-                    return Results.ValidationProblem(new Dictionary<string, string[]>
-                        { ["status"] = [TicketRegels.OpenNietToegestaan] });
-
-                ticket.Status = TicketStatus.InBehandeling;
-                wijzigingen.Add("Status: Open -> InBehandeling (automatisch)");
-            }
         }
 
         // Niets veranderd? Dan ook geen historie-regel

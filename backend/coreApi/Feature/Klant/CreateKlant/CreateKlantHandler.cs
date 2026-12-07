@@ -13,7 +13,6 @@ public static class CreateKlantHandler
             naam = request.Naam.Trim(), email = request.Email.Trim(),
             telefoonnummer = request.Telefoonnummer, SLA = request.SLA, isActief = request.IsActief
         };
-        klant.SlaPolicy = CoreApi.Features.Alerts.Sla.SlaPolicyDefaults.CreateFor(klant.KlantID);
         db.Klanten.Add(klant);
         await db.SaveChangesAsync(ct);
         return Results.Created((string?)null, new CreateKlantResponse(

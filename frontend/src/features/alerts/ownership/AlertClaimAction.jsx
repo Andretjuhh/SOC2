@@ -1,24 +1,18 @@
-function AlertClaimAction({ claimedByYou, claimedByOther, owner, claiming, onClaim }) {
+import styles from './AlertClaimAction.module.css'
+
+function AlertClaimAction({ claimedByYou, ticketNummer, onClaim }) {
   if (claimedByYou) {
     return (
-      <span className="alert-claim-action__claimed" aria-label="Claimed by you">
-        <span className="alert-claim-action__avatar" aria-hidden="true">Y</span>
-        Claimed by you
-      </span>
-    )
-  }
-
-  if (claimedByOther) {
-    return (
-      <span className="alert-claim-action__claimed" aria-label={`Claimed by ${owner}`}>
-        Already claimed {owner}
+      <span className={styles.claimed} aria-label={ticketNummer ? `Claimed by you, ticket ${ticketNummer}` : 'Claimed by you'}>
+        <span className={styles.avatar} aria-hidden="true">Y</span>
+        {ticketNummer ? <span className={styles.ticket}>{ticketNummer}</span> : 'Claimed by you'}
       </span>
     )
   }
 
   return (
-    <button className="alert-claim-action__button" onClick={onClaim} type="button" disabled={claiming}>
-      {claiming ? 'Claiming…' : 'Claim'}
+    <button className={styles.button} onClick={onClaim} type="button">
+      Claim
     </button>
   )
 }

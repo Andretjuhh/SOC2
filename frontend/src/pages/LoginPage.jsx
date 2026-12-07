@@ -1,15 +1,11 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import Icon from '../layouts/Icon.jsx'
-import '../styles/Mfa.css'
 
 function LoginPage() {
-  const navigate = useNavigate()
-  const { state } = useLocation()
   const [gebruikersnaam, setGebruikersnaam] = useState('')
   const [wachtwoord, setWachtwoord] = useState('')
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState('')
+  const [mfaChallenge, setMfaChallenge] = useState(null)
 
   async function handleLogin(event) {
     event.preventDefault()
@@ -17,6 +13,7 @@ function LoginPage() {
 
     setBezig(true)
     setFout('')
+    setMfaChallenge(null)
 
     try {
       const response = await fetch('/api/auth/login', {
@@ -40,14 +37,9 @@ function LoginPage() {
         return
       }
 
-      if (data?.mfaVereist === false) {
-        navigate('/overview', { replace: true })
-      } else if (data?.mfaVereist && data.challengeId) {
-        // challengeId alleen in router-state (niet in de URL of opslag).
-        navigate('/mfa', {
-          replace: true,
-          state: { challengeId: data.challengeId, verlooptOp: data.verlooptOp },
-        })
+      if (data?.mfaVereist && data.challengeId) {
+        setMfaChallenge(data)
+        setWachtwoord('')
       } else {
         setFout('De server gaf geen geldige inlogreactie terug.')
       }
@@ -59,20 +51,16 @@ function LoginPage() {
   }
 
   return (
-    <main className="mfa-page">
-      <section className="mfa-card" aria-labelledby="login-titel">
-        <span className="mfa-brand">SOC2</span>
-        <span className="mfa-icon"><Icon name="shield" size={22} /></span>
-        <h1 id="login-titel">Inloggen</h1>
-        <p className="mfa-uitleg">Log in met je account om verder te gaan.</p>
+    <main>
+      <h1>Inloggen</h1>
 
-        {state?.melding && <p className="mfa-uitleg" role="status">{state.melding}</p>}
-
-        <form onSubmit={handleLogin} aria-busy={bezig}>
-          <fieldset className="mfa-accountvelden" aria-label="Accountgegevens" disabled={bezig}>
-            <label className="mfa-label" htmlFor="gebruikersnaam">Gebruikersnaam</label>
+      <form onSubmit={handleLogin} aria-busy={bezig}>
+        <fieldset disabled={bezig}>
+          <legend>Accountgegevens</legend>
+          <p>
+            <label htmlFor="gebruikersnaam">Gebruikersnaam</label>
+            <br />
             <input
-              className="mfa-input"
               id="gebruikersnaam"
               name="gebruikersnaam"
               autoComplete="username"
@@ -80,9 +68,11 @@ function LoginPage() {
               onChange={(event) => setGebruikersnaam(event.target.value)}
               required
             />
-            <label className="mfa-label" htmlFor="wachtwoord">Wachtwoord</label>
+          </p>
+          <p>
+            <label htmlFor="wachtwoord">Wachtwoord</label>
+            <br />
             <input
-              className="mfa-input"
               id="wachtwoord"
               name="wachtwoord"
               type="password"
@@ -91,11 +81,15 @@ function LoginPage() {
               onChange={(event) => setWachtwoord(event.target.value)}
               required
             />
-            <p className="mfa-fout" role="alert">{fout}</p>
-            <button className="mfa-knop" type="submit">{bezig ? 'Bezig met inloggen...' : 'Inloggen'}</button>
-          </fieldset>
-        </form>
-      </section>
+          </p>
+          <button type="submit">{bezig ? 'Bezig met inloggen...' : 'Inloggen'}</button>
+        </fieldset>
+      </form>
+
+      {fout && <p role="alert">{fout}</p>}
+      {mfaChallenge && (
+        <p role="status">Je inloggegevens zijn correct. Extra verificatie (MFA) is vereist; je bent nog niet ingelogd.</p>
+      )}
     </main>
   )
 }

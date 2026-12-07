@@ -1,29 +1,11 @@
-import { useEffect, useState } from 'react'
 import Icon from '../layouts/Icon.jsx'
-import { useContext } from 'react'
-import SessionContext from '../features/auth/SessionContext'
 import AlertGeneratorPanel from '../features/alerts/generator/AlertGeneratorPanel'
-import SlaOverviewMetrics from '../features/alerts/components/SlaOverviewMetrics'
 import useAlertData from '../features/alerts/state/useAlertData'
 
 const chartPoints = '0,118 40,108 80,112 120,78 160,88 200,62 240,74 280,44 320,56 360,30 400,48 440,37 480,55 520,23 560,39 600,15'
 
 function OverviewPage() {
-  const gebruiker = useContext(SessionContext)
-  const {
-    alerts,
-    metrics,
-    loading,
-    error,
-    testTemplates,
-    generator,
-    resetAlertList,
-    deleteAllAlerts,
-    deletingAlerts,
-    simulationClock,
-  } = useAlertData()
-  const [gebruikersnaam, setGebruikersnaam] = useState('')
-  const [gebruikersnaamFout, setGebruikersnaamFout] = useState('')
+  const { metrics, loading, error, testTemplates, generator, resetAlertList } = useAlertData()
   const activeCount = metrics.activeCount
   const severityCounts = metrics.severityCounts
   const displayedCount = loading || error ? '—' : activeCount
@@ -33,46 +15,15 @@ function OverviewPage() {
     .map((severity) => `${severityCounts[severity]} ${severity.toLowerCase()}`)
     .join(', ')
 
-  useEffect(() => {
-    const controller = new AbortController()
-
-    async function laadGebruiker() {
-      try {
-        const response = await fetch('/api/auth/me', {
-          credentials: 'include',
-          signal: controller.signal,
-        })
-        if (!response.ok) throw new Error('Gebruikersnaam ophalen is niet gelukt.')
-        const gebruiker = await response.json()
-        setGebruikersnaam(gebruiker.naam)
-      } catch (requestError) {
-        if (requestError.name !== 'AbortError') {
-          setGebruikersnaamFout('Gebruikersnaam ophalen is niet gelukt.')
-        }
-      }
-    }
-
-    laadGebruiker()
-    return () => controller.abort()
-  }, [])
-
   return (
     <>
     <header className="page-heading">
       <div>
-    <h1 id="overview-title">Good morning{gebruikersnaam ? `, ${gebruikersnaam}` : ''}</h1>
+    <h1 id="overview-title">Good morning, user</h1>
     <p>Here’s what’s happening across your environment today.</p>
-    {gebruikersnaamFout && <p role="status">{gebruikersnaamFout}</p>}
      </div>
 
     </header>
-
-      <SlaOverviewMetrics
-        alerts={alerts}
-        loading={loading}
-        error={error}
-        now={simulationClock.now}
-      />
 
       <section className="metric-grid" aria-label="Security metrics">
         <article className="metric-card">
@@ -140,18 +91,13 @@ function OverviewPage() {
           </div>
         </article>
       </section>
-      {gebruiker?.rechten.includes('alerts.schrijven') && (
-        <AlertGeneratorPanel
-          generator={generator}
-          templates={testTemplates}
-          loading={loading}
-          onReset={resetAlertList}
-          onDeleteAll={deleteAllAlerts}
-          deletingAlerts={deletingAlerts}
-          simulationClock={simulationClock}
-        />
-      )}
-    </>
+      <AlertGeneratorPanel
+        generator={generator}
+        templates={testTemplates}
+        loading={loading}
+        onReset={resetAlertList}
+      />
+      </>
   )
 }
 
