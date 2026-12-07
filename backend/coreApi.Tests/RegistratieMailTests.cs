@@ -66,6 +66,21 @@ public sealed class RegistratieMailTests : MfaTestBase
         Assert.Single(mail.Verstuurd);
     }
 
+    [Theory]
+    [InlineData("patrick@patrick.nl")]
+    [InlineData("PATRICK@patrick.nl")]
+    public async Task BestaandEmailadres_WordtGeweigerd(string email)
+    {
+        var mail = new FakeMailService();
+        await Registreer(mail);
+
+        var result = await Registreer(mail, new("Nieuw Nieuweman", "nieuweman", email, Password));
+
+        Assert.Equal(409, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
+        Assert.Null(await users.FindByNameAsync("nieuweman"));
+        Assert.Single(mail.Verstuurd);
+    }
+
     private sealed class MislukteMailService : IMailService
     {
         public Task<bool> VerstuurAsync(string aan, string onderwerp, string htmlBody, CancellationToken ct) =>

@@ -47,7 +47,7 @@ public sealed class LoginTests : IDisposable
 
     private async Task<Gebruiker> AddUser(bool active = true)
     {
-        var user = new Gebruiker { UserName = "analist", Naam = "Analist", IsActief = active,
+        var user = new Gebruiker { UserName = "analist", Email = "analist@analist.nl", Naam = "Analist", IsActief = active,
             Rol = new Rol { Naam = "SOC-analist" } };
         user.RolID = user.Rol.RolID;
         var result = await users.CreateAsync(user, Password);

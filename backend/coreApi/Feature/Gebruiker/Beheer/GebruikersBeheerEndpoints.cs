@@ -110,7 +110,12 @@ public static class GebruikersBeheerEndpoints
         await users.UpdateNormalizedUserNameAsync(gebruiker);
         await users.UpdateNormalizedEmailAsync(gebruiker);
 
-        var resultaat = await users.UpdateAsync(gebruiker);
+        IdentityResult resultaat;
+        try { resultaat = await users.UpdateAsync(gebruiker); }
+        catch (DbUpdateException)
+        {
+            return Results.Conflict(new { melding = "Opslaan is niet gelukt. Controleer of de gebruikersnaam en het e-mailadres uniek zijn." });
+        }
         if (resultaat.Succeeded) return Results.Ok(new { gebruiker.ConcurrencyStamp });
 
         if (resultaat.Errors.Any(fout => fout.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)))

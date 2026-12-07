@@ -56,13 +56,15 @@ public static class CreateGebruikerHandler
         try
         {
             var result = await users.CreateAsync(gebruiker, request.Wachtwoord);
+            if (result.Errors.Any(x => x.Code == nameof(IdentityErrorDescriber.DuplicateEmail)))
+                return Results.Conflict(new { melding = "Dit e-mailadres is al in gebruik." });
             if (!result.Succeeded)
                 return Results.ValidationProblem(result.Errors.GroupBy(x => x.Code)
                     .ToDictionary(x => x.Key, x => x.Select(e => e.Description).ToArray()));
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
         {
-            return Results.Conflict(new { melding = "Gebruikersnaam, rol of recht bestaat inmiddels al. Probeer opnieuw." });
+            return Results.Conflict(new { melding = "Gebruikersnaam, e-mailadres, rol of recht bestaat inmiddels al. Probeer opnieuw." });
         }
 
         var mailVerstuurd = await VerstuurWelkomstMail(gebruiker, request.Wachtwoord, users, mail);
