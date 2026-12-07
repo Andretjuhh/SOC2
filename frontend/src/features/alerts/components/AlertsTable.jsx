@@ -1,5 +1,8 @@
+import { useEffect, useRef } from 'react'
+
 import AlertClaimAction from '../ownership/AlertClaimAction'
 import { formatSlaCountdown } from '../utils/formatSlaCountdown'
+import { isAlertSlaOverdue } from '../utils/filterAlerts'
 import AlertSeverityFilters from './AlertSeverityFilters'
 import SlaTimeRemaining from './SlaTimeRemaining'
 
@@ -15,7 +18,15 @@ function AlertsTable({
   claimingAlertId,
   onSelectAlert,
   now,
+  highlightAlertId,
 }) {
+  const highlightedRow = useRef(null)
+  const isHighlightedAlertVisible = filteredEvents.some((event) => event.id === highlightAlertId)
+
+  useEffect(() => {
+    highlightedRow.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [highlightAlertId, isHighlightedAlertVisible])
+
   return (
     <section className="panel alerts-panel" id="alerts">
       {claimNotice && <p role="status" aria-live="polite">{claimNotice}</p>}
@@ -43,7 +54,12 @@ function AlertsTable({
             {filteredEvents.map((event) => (
               <tr
                 key={event.id}
-                className="alert-row"
+                ref={event.id === highlightAlertId ? highlightedRow : null}
+                className={[
+                  'alert-row',
+                  isAlertSlaOverdue(event, now) ? 'sla-overdue' : '',
+                  event.id === highlightAlertId ? 'highlighted-alert' : '',
+                ].filter(Boolean).join(' ')}
                 onClick={() => onSelectAlert(event.id)}
               >
                 <td className="event-name-cell">
@@ -59,6 +75,9 @@ function AlertsTable({
                   >
                     {event.type}
                   </button>
+                  {isAlertSlaOverdue(event, now) && (
+                    <span className="sla-overdue-badge">SLA overdue</span>
+                  )}
                 </td>
                 <td>
                   <span className={`severity-badge ${event.severity.toLowerCase()}`}>

@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 
-import styles from './AlertDetailsDialog.module.css'
-
 function formatValue(value) {
   if (value === null || value === undefined || value === '') {
     return '—'
@@ -30,13 +28,13 @@ function Detail({ label, value }) {
   }
 
   return (
-    <div className={styles.detail}>
+    <div className="alert-details-dialog__detail">
       <dt>{label}</dt>
-      <dd className={styles.valueRow}>
+      <dd className="alert-details-dialog__value-row">
         <span>{displayValue}</span>
         <button
           type="button"
-          className={styles.copyButton}
+          className="alert-details-dialog__copy-button"
           onClick={copyValue}
           disabled={!hasValue}
           aria-label={`Copy ${label}`}
@@ -45,7 +43,9 @@ function Detail({ label, value }) {
           Copy
         </button>
       </dd>
-      {copyMessage && <span className={styles.copyMessage} role="status">{copyMessage}</span>}
+      {copyMessage && (
+        <span className="alert-details-dialog__copy-message" role="status">{copyMessage}</span>
+      )}
     </div>
   )
 }
@@ -99,7 +99,7 @@ function AlertDetailsDialog({ alertId, onClose }) {
   return (
     <dialog
       ref={dialogRef}
-      className={styles.dialog}
+      className="alert-details-dialog"
       aria-labelledby="alert-details-title"
       onCancel={(event) => {
         event.preventDefault()
@@ -111,20 +111,27 @@ function AlertDetailsDialog({ alertId, onClose }) {
         }
       }}
     >
-      <header className={styles.header}>
+      <header className="alert-details-dialog__header">
         <div>
-          <p className={styles.eyebrow}>Alert details</p>
+          <p className="alert-details-dialog__eyebrow">Alert details</p>
           <h2 id="alert-details-title">{alert?.event ?? `Alert #${alertId}`}</h2>
         </div>
-        <button type="button" className={styles.close} onClick={close} aria-label="Close alert details">
+        <button
+          type="button"
+          className="alert-details-dialog__close"
+          onClick={close}
+          aria-label="Close alert details"
+        >
           ×
         </button>
       </header>
 
-      {loading && <p className={styles.message}>Loading alert details…</p>}
-      {!loading && error && <p className={styles.error} role="alert">{error}</p>}
+      {loading && <p className="alert-details-dialog__message">Loading alert details…</p>}
+      {!loading && error && (
+        <p className="alert-details-dialog__error" role="alert">{error}</p>
+      )}
       {!loading && !error && alert && (
-        <dl className={styles.details}>
+        <dl className="alert-details-dialog__details">
           <Detail label="Alert ID" value={alert.alertID} />
           <Detail label="Event" value={alert.event} />
           <Detail label="Status" value={alert.status} />

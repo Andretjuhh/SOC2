@@ -75,7 +75,7 @@ function mapAlertData(data) {
   return mappedAlerts
 }
 
-export default function useAlerts(query) {
+export default function useAlerts(query, now) {
   const [severityFilter, setSeverityFilter] = useState('All events')
   const [alerts, setAlerts] = useState([])
   const [testTemplates, setTestTemplates] = useState([])
@@ -146,8 +146,8 @@ export default function useAlerts(query) {
   }, [loading, refreshAlerts])
 
   const filteredEvents = useMemo(
-    () => filterAlerts(alerts, query, severityFilter),
-    [alerts, query, severityFilter],
+    () => filterAlerts(alerts, query, severityFilter, now),
+    [alerts, query, severityFilter, now],
   )
 
   const metrics = useMemo(() => getAlertMetrics(alerts), [alerts])

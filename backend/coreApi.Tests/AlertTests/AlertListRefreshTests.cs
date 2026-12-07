@@ -56,9 +56,14 @@ public sealed class AlertListRefreshTests(TicketTestDatabase database)
         {
             foreach (var alert in new[]
                      {
+                         ("Later low alert", "Low", baseTime.AddHours(1)),
+                         ("Later medium alert", "Medium", baseTime.AddHours(1)),
                          ("Later high alert", "High", baseTime.AddHours(1)),
                          ("Critical alert", "Critical", baseTime),
-                         ("Earlier high alert", "High", baseTime)
+                         ("High alert A", "High", baseTime),
+                         ("High alert B", "High", baseTime),
+                         ("Earlier medium alert", "Medium", baseTime),
+                         ("Earlier low alert", "Low", baseTime)
                      })
             {
                 var result = await CreateAlertHandler.Handle(
@@ -79,11 +84,112 @@ public sealed class AlertListRefreshTests(TicketTestDatabase database)
 
         var response = Assert.IsType<Ok<List<AlertListItemResponse>>>(listResult).Value;
         var alerts = response!;
+        var testAlerts = alerts.Where(alert => alert.Title != "Alert test").ToList();
+
         Assert.Equal(
-            ["Critical alert", "Earlier high alert", "Later high alert"],
-            alerts.Where(alert => alert.Title != "Alert test")
-                .Select(alert => alert.Title));
-        Assert.Equal("P1", alerts.Single(alert => alert.Title == "Critical alert").Priority);
+            ["P1", "P2", "P2", "P2", "P3", "P3", "P4", "P4"],
+            testAlerts.Select(alert => alert.Priority));
+        Assert.Equal("P1", testAlerts[0].Priority);
+        Assert.Equal("Critical alert", testAlerts[0].Title);
+
+        foreach (var priority in new[] { "P2", "P3", "P4" })
+        {
+            var deadlines = testAlerts
+                .Where(alert => alert.Priority == priority)
+                .Select(alert => alert.ApplicableSlaDeadline!.Value)
+                .ToArray();
+
+            Assert.Equal(deadlines.OrderBy(deadline => deadline), deadlines);
+        }
+
+        Assert.Equal(
+            testAlerts.Single(alert => alert.Title == "High alert A").ApplicableSlaDeadline,
+            testAlerts.Single(alert => alert.Title == "High alert B").ApplicableSlaDeadline);
+    }
+
+    [Fact]
+    public async Task ListAlerts_EqualPriorityAndApplicableSla_KeepBothAlertsAtSameDeadline()
+    {
+        var scenario = await AlertTestDataFactory.CreateAsync(database);
+        var detectionTime = new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc);
+        var sharedDeadline = detectionTime.AddHours(2);
+
+        await using (var setupDb = database.NieuweContext())
+        {
+            var customerId = await setupDb.Alerts
+                .Where(alert => alert.AlertID == scenario.AlertId)
+                .Select(alert => alert.KlantID)
+                .SingleAsync();
+
+            setupDb.Alerts.AddRange(
+                new CoreApi.Domain.Alert
+                {
+                    Event = "Equal response SLA",
+                    Severity = "High",
+                    AffectedAsset = "response-host",
+                    DetectionTime = detectionTime,
+                    ResponseSlaDeadline = sharedDeadline,
+                    ResolutionSlaDeadline = sharedDeadline.AddHours(2),
+                    KlantID = customerId,
+                },
+                new CoreApi.Domain.Alert
+                {
+                    Event = "Equal resolution SLA",
+                    Severity = "High",
+                    AffectedAsset = "resolution-host",
+                    DetectionTime = detectionTime,
+                    FirstResponseTime = detectionTime.AddMinutes(15),
+                    ResponseSlaDeadline = detectionTime.AddMinutes(10),
+                    ResolutionSlaDeadline = sharedDeadline,
+                    AssignedUserId = scenario.FirstUserId,
+                    KlantID = customerId,
+                });
+            await setupDb.SaveChangesAsync();
+        }
+
+        await using var listDb = database.NieuweContext();
+        var listResult = await ListAlertsHandler.Handle(
+            null,
+            scenario.SecondUser,
+            listDb,
+            CancellationToken.None);
+
+        var alerts = Assert.IsType<Ok<List<AlertListItemResponse>>>(listResult).Value!;
+        var equalSlaAlerts = alerts
+            .Where(alert => alert.Title.StartsWith("Equal ", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.Equal(2, equalSlaAlerts.Count);
+        Assert.All(equalSlaAlerts, alert => Assert.Equal("P2", alert.Priority));
+        Assert.All(
+            equalSlaAlerts,
+            alert => Assert.Equal(new DateTimeOffset(sharedDeadline), alert.ApplicableSlaDeadline));
+    }
+
+    [Fact]
+    public async Task ListAlerts_AfterAlertIsClosed_RemovesItFromTheNextRefresh()
+    {
+        var scenario = await AlertTestDataFactory.CreateAsync(database);
+
+        await using (var listDb = database.NieuweContext())
+        {
+            var initial = Assert.IsType<Ok<List<AlertListItemResponse>>>(
+                await ListAlertsHandler.Handle(null, scenario.SecondUser, listDb, CancellationToken.None)).Value!;
+            Assert.Contains(initial, alert => alert.AlertId == scenario.AlertId);
+        }
+
+        await using (var closeDb = database.NieuweContext())
+        {
+            var alert = await closeDb.Alerts.SingleAsync(item => item.AlertID == scenario.AlertId);
+            alert.ClosedTime = new DateTime(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc);
+            await closeDb.SaveChangesAsync();
+        }
+
+        await using var refreshDb = database.NieuweContext();
+        var refreshed = Assert.IsType<Ok<List<AlertListItemResponse>>>(
+            await ListAlertsHandler.Handle(null, scenario.SecondUser, refreshDb, CancellationToken.None)).Value!;
+
+        Assert.DoesNotContain(refreshed, alert => alert.AlertId == scenario.AlertId);
     }
 
     [Fact]

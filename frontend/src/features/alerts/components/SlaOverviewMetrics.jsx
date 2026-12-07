@@ -1,18 +1,32 @@
+import { Link } from 'react-router-dom'
+
 import { formatSlaCountdown } from '../utils/formatSlaCountdown'
 import {
+  getHighestPriorityAlertId,
   getSlaOverviewMetrics,
   SLA_NEAR_DEADLINE_PERCENT,
 } from '../utils/getSlaOverviewMetrics'
 
-function SlaMetric({ label, value, detail, isDanger = false, isNear = false }) {
+function SlaMetric({
+  label,
+  value,
+  detail,
+  isDanger = false,
+  isNear = false,
+  highlightAlertId = null,
+}) {
   const stateClass = isDanger ? ' danger' : isNear ? ' near' : ''
 
   return (
-    <article className={`sla-summary-card${stateClass}`}>
+    <Link
+      className={`sla-summary-card${stateClass}`}
+      to="/alerts"
+      state={{ resetAlertFilters: true, highlightAlertId }}
+    >
       <h2>{label}</h2>
       <strong className="sla-summary-value">{value}</strong>
       <p>{detail}</p>
-    </article>
+    </Link>
   )
 }
 
@@ -57,6 +71,7 @@ function SlaOverviewMetrics({ alerts, loading, error, now }) {
         isNear={!unavailable &&
           !responseIsOverdue &&
           metrics.nearestResponseDeadline?.remainingPercent <= SLA_NEAR_DEADLINE_PERCENT}
+        highlightAlertId={getHighestPriorityAlertId(alerts, 'response')}
       />
       <SlaMetric
         label="Next resolution deadline"
@@ -66,6 +81,7 @@ function SlaOverviewMetrics({ alerts, loading, error, now }) {
         isNear={!unavailable &&
           !resolutionIsOverdue &&
           metrics.nearestResolutionDeadline?.remainingPercent <= SLA_NEAR_DEADLINE_PERCENT}
+        highlightAlertId={getHighestPriorityAlertId(alerts, 'resolution')}
       />
       {error && <p className="sla-summary-error" role="status">{error}</p>}
     </section>

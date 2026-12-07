@@ -1,4 +1,5 @@
 import '../styles/App.css'
+import '../features/alerts/main.css'
 import Sidebar from './Sidebar.jsx'
 import Topbar from './Topbar.jsx'
 

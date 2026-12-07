@@ -1,10 +1,8 @@
-import styles from './AlertClaimAction.module.css'
-
 function AlertClaimAction({ claimedByYou, claimedByOther, owner, claiming, onClaim }) {
   if (claimedByYou) {
     return (
-      <span className={styles.claimed} aria-label="Claimed by you">
-        <span className={styles.avatar} aria-hidden="true">Y</span>
+      <span className="alert-claim-action__claimed" aria-label="Claimed by you">
+        <span className="alert-claim-action__avatar" aria-hidden="true">Y</span>
         Claimed by you
       </span>
     )
@@ -12,14 +10,19 @@ function AlertClaimAction({ claimedByYou, claimedByOther, owner, claiming, onCla
 
   if (claimedByOther) {
     return (
-      <span className={styles.claimed} aria-label={`Claimed by ${owner}`}>
+      <span className="alert-claim-action__claimed" aria-label={`Claimed by ${owner}`}>
         Already claimed {owner}
       </span>
     )
   }
 
   return (
-    <button className={styles.button} onClick={onClaim} type="button" disabled={claiming}>
+    <button
+      className="alert-claim-action__button"
+      onClick={onClaim}
+      type="button"
+      disabled={claiming}
+    >
       {claiming ? 'Claiming…' : 'Claim'}
     </button>
   )

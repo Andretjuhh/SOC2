@@ -3,11 +3,17 @@ import { useCallback } from 'react'
 import AlertsContext from './AlertsContext'
 import useAlerts from './useAlerts'
 import useSimulationClock from './useSimulationClock'
+import useSlaNotifications from './useSlaNotifications'
 import useAlertGenerator from '../generator/useAlertGenerator'
+import SlaNotificationToasts from '../components/SlaNotificationToasts'
 
-function AlertsProvider({ query, children }) {
+function AlertsProvider({ query, onQueryChange, children }) {
   const simulationClock = useSimulationClock()
-  const alertData = useAlerts(query)
+  const alertData = useAlerts(query, simulationClock.now)
+  const { notifications, dismissNotification } = useSlaNotifications(
+    alertData.alerts,
+    simulationClock.now,
+  )
   const generator = useAlertGenerator(alertData.testTemplates, alertData.addAlert)
   const { refreshAlerts, deleteAllAlerts } = alertData
   const { pause } = generator
@@ -28,9 +34,16 @@ function AlertsProvider({ query, children }) {
         resetAlertList,
         deleteAllAlerts: removeAllAlerts,
         simulationClock,
+        onQueryChange,
       }}
     >
-      {children}
+      <>
+        {children}
+        <SlaNotificationToasts
+          notifications={notifications}
+          onDismiss={dismissNotification}
+        />
+      </>
     </AlertsContext.Provider>
   )
 }

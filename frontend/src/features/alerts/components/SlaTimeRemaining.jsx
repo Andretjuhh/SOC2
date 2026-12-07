@@ -1,10 +1,8 @@
-import styles from './SlaTimeRemaining.module.css'
-
 function SlaTimeRemaining({ label, stage, state }) {
   return (
-    <span className={`${styles.countdown} ${styles[state]}`}>
+    <span className={`sla-countdown sla-countdown--${state}`}>
       <strong>{label}</strong>
-      {stage && <span className={styles.stage}>{stage}</span>}
+      {stage && <span className="sla-countdown__stage">{stage}</span>}
     </span>
   )
 }

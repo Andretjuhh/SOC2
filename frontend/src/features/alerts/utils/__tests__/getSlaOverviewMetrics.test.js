@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { getSlaOverviewMetrics } from '../getSlaOverviewMetrics.js'
+import {
+  getHighestPriorityAlertId,
+  getSlaOverviewMetrics,
+} from '../getSlaOverviewMetrics.js'
 
 const now = Date.parse('2026-12-03T10:00:00Z')
 
@@ -72,4 +75,39 @@ test('computes nearest deadline time as a percentage of its full SLA window', ()
 
   assert.ok(Math.abs(metrics.nearestResponseDeadline.remainingPercent - 100 / 7) < 1e-10)
   assert.equal(metrics.nearestResolutionDeadline.remainingPercent, 80)
+})
+
+test('selects the highest-priority alert for the requested SLA stage', () => {
+  const alerts = [
+    {
+      id: 1,
+      severity: 'High',
+      detectionTime: '2026-12-03T08:00:00Z',
+      firstResponseTime: null,
+      responseSlaDeadline: '2026-12-03T12:00:00Z',
+      resolutionSlaDeadline: '2026-12-03T14:00:00Z',
+      closedTime: null,
+    },
+    {
+      id: 2,
+      severity: 'Critical',
+      detectionTime: '2026-12-03T08:00:00Z',
+      firstResponseTime: '2026-12-03T09:00:00Z',
+      responseSlaDeadline: '2026-12-03T09:00:00Z',
+      resolutionSlaDeadline: '2026-12-03T13:00:00Z',
+      closedTime: null,
+    },
+    {
+      id: 3,
+      severity: 'Critical',
+      detectionTime: '2026-12-03T08:00:00Z',
+      firstResponseTime: null,
+      responseSlaDeadline: 'invalid',
+      resolutionSlaDeadline: '2026-12-03T11:00:00Z',
+      closedTime: null,
+    },
+  ]
+
+  assert.equal(getHighestPriorityAlertId(alerts, 'response'), 1)
+  assert.equal(getHighestPriorityAlertId(alerts, 'resolution'), 3)
 })

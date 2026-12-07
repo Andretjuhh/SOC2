@@ -23,7 +23,7 @@ function AppRoutes({ query, onQueryChange }) {
       {import.meta.env.DEV && <Route path="/mfa-setup" element={<MfaSetupPage />} />}
 
       <Route element={<RequireLogin />}>
-        <Route element={<AlertsProvider query={query}><Outlet /></AlertsProvider>}>
+        <Route element={<AlertsProvider query={query} onQueryChange={onQueryChange}><Outlet /></AlertsProvider>}>
           <Route element={<AppLayout query={query} onQueryChange={onQueryChange}><Outlet /></AppLayout>}>
             <Route path="/overview" element={<OverviewPage />} />
             <Route path="/alerts" element={<AlertsPage />} />

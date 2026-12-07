@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import useAlertData from '../features/alerts/state/useAlertData'
 import AlertDateRangeSelector from '../features/alerts/components/AlertDateRangeSelector'
@@ -19,9 +20,34 @@ function AlertsPage() {
     claimNotice,
     claimingAlertId,
     simulationClock,
+    onQueryChange,
   } = useAlertData()
   const [alertVoorTicket, setAlertVoorTicket] = useState(null)
   const [selectedAlertId, setSelectedAlertId] = useState(null)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const highlightAlertId = location.state?.highlightAlertId ?? null
+
+  useEffect(() => {
+    const navigationState = location.state
+    if (!navigationState) {
+      return undefined
+    }
+
+    if (navigationState.resetAlertFilters) {
+      setSeverityFilter('All events')
+      if (typeof onQueryChange === 'function') {
+        onQueryChange('')
+      }
+    }
+
+    const timeoutId = window.setTimeout(
+      () => navigate(location.pathname, { replace: true, state: null }),
+      2000,
+    )
+
+    return () => window.clearTimeout(timeoutId)
+  }, [location.key, location.pathname, location.state, navigate, onQueryChange, setSeverityFilter])
 
   function handleTicketAangemaakt(ticket) {
     claimAlert(alertVoorTicket.id, ticket)
@@ -44,6 +70,7 @@ function AlertsPage() {
         claimingAlertId={claimingAlertId}
         onSelectAlert={setSelectedAlertId}
         now={simulationClock.now}
+        highlightAlertId={highlightAlertId}
       />
 
       {selectedAlertId !== null && (

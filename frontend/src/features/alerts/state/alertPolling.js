@@ -1,4 +1,4 @@
-export const ALERT_POLL_INTERVAL_MS = 10_000
+export const ALERT_POLL_INTERVAL_MS = 10_000 //verander dit om polling te veranderen
 
 export function startAlertPolling(refreshAlerts) {
   let timeoutId
