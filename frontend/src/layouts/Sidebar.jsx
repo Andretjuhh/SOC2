@@ -22,7 +22,7 @@ function Sidebar() {
         <NavLink className="nav-link" to="/activity"> <Icon name="activity" /> <span>Activity</span> </NavLink>
         <NavLink className="nav-link" to="/assets">  <Icon name="server" /> <span>Assets</span> </NavLink>
         <NavLink className="nav-link" to="/settings">  <Icon name="settings" /> <span>Settings</span> </NavLink>
-        <NavLink className="nav-link" to="/usermanagement"> <span>User Management</span> </NavLink>
+        {gebruiker?.magGebruikersBeheren && <NavLink className="nav-link" to="/usermanagement"> <span>User Management</span> </NavLink>}
       </nav>
     </aside>
   )
