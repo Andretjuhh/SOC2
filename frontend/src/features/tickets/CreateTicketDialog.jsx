@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { createTicket } from './api/createTicket'
-import { CATEGORIEEN, PRIORITEITEN, TITEL_MAX_LENGTE, maakTicketVanAlert } from './ticketOptions'
+import {
+  CATEGORIEEN, PRIORITEITEN, TITEL_MAX_LENGTE, leegTicket, maakTicketVanAlert, splitsBeschrijving, voegBeschrijvingSamen,
+} from './ticketOptions'
 import styles from './CreateTicketDialog.module.css'
 
-function CreateTicketDialog({ alert, onClose, onCreated }) {
+// Met een alert: het formulier bij Claim (de hoofdroute). Zonder alert: een handmatig ticket.
+function CreateTicketDialog({ alert = null, onClose, onCreated }) {
+  const handmatig = alert === null
   const dialogRef = useRef(null)
-  const [formulier, setFormulier] = useState(() => maakTicketVanAlert(alert))
+  // Bij een alert ligt alles boven "Bevindingen:" vast; het tekstveld bevat alleen de bevindingen
+  const [vasteTekst] = useState(() => (handmatig ? null : splitsBeschrijving(maakTicketVanAlert(alert).beschrijving).vast))
+  const [formulier, setFormulier] = useState(() => (
+    handmatig ? leegTicket() : { ...maakTicketVanAlert(alert), beschrijving: '' }
+  ))
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState('')
 
@@ -29,8 +37,10 @@ function CreateTicketDialog({ alert, onClose, onCreated }) {
     event.preventDefault()
     if (bezig) return
 
-    if (!formulier.titel.trim() || !formulier.beschrijving.trim()) {
-      setFout('Vul een titel en beschrijving in.')
+    const beschrijving = voegBeschrijvingSamen(vasteTekst, formulier.beschrijving)
+
+    if (!formulier.titel.trim() || !beschrijving.trim() || !formulier.prioriteit || !formulier.categorie) {
+      setFout('Vul alle verplichte velden in: titel, beschrijving, prioriteit en categorie.')
       return
     }
 
@@ -38,7 +48,8 @@ function CreateTicketDialog({ alert, onClose, onCreated }) {
     setFout('')
 
     try {
-      const ticket = await createTicket(formulier)
+      const alertID = Number.isInteger(alert?.id) ? alert.id : null
+      const ticket = await createTicket({ ...formulier, beschrijving, alertID })
       onCreated(ticket)
     } catch (error) {
       setFout(error.message)
@@ -57,8 +68,10 @@ function CreateTicketDialog({ alert, onClose, onCreated }) {
       <form className={styles.form} onSubmit={handleSubmit} aria-busy={bezig}>
         <header className={styles.header}>
           <div>
-            <h2 id="ticket-dialog-titel">Ticket aanmaken</h2>
-            <p>Vanuit alert <strong>{alert.type}</strong> op <code>{alert.target}</code></p>
+            <h2 id="ticket-dialog-titel">{handmatig ? 'Nieuw ticket' : 'Ticket aanmaken'}</h2>
+            {handmatig
+              ? <p>Voor een melding zonder alert, bijvoorbeeld van een klant. Een ticket vanuit een alert maak je via Claim op de Alerts-pagina.</p>
+              : <p>Vanuit alert <strong>{alert.type}</strong> op <code>{alert.target}</code></p>}
           </div>
           <button type="button" className={styles.close} onClick={sluit} aria-label="Sluiten" disabled={bezig}>×</button>
         </header>
@@ -78,31 +91,55 @@ function CreateTicketDialog({ alert, onClose, onCreated }) {
           <div className={styles.row}>
             <label className={styles.field}>
               <span>Prioriteit</span>
-              <select value={formulier.prioriteit} onChange={wijzig('prioriteit')}>
+              <select value={formulier.prioriteit} onChange={wijzig('prioriteit')} required>
+                {handmatig && <option value="" disabled>Kies…</option>}
                 {PRIORITEITEN.map((optie) => <option key={optie.value} value={optie.value}>{optie.label}</option>)}
               </select>
             </label>
             <label className={styles.field}>
               <span>Categorie</span>
-              <select value={formulier.categorie} onChange={wijzig('categorie')}>
+              <select value={formulier.categorie} onChange={wijzig('categorie')} required>
+                {handmatig && <option value="" disabled>Kies…</option>}
                 {CATEGORIEEN.map((optie) => <option key={optie.value} value={optie.value}>{optie.label}</option>)}
               </select>
             </label>
           </div>
 
-          <label className={styles.field}>
-            <span>Beschrijving</span>
-            <textarea value={formulier.beschrijving} onChange={wijzig('beschrijving')} rows={9} required />
-          </label>
+          {handmatig ? (
+            <label className={styles.field}>
+              <span>Beschrijving</span>
+              <textarea value={formulier.beschrijving} onChange={wijzig('beschrijving')} rows={9} required />
+            </label>
+          ) : (
+            <>
+              <div className={styles.field}>
+                <span>Gegevens uit de alert (niet aan te passen)</span>
+                <pre className={styles.vasteTekst}>{vasteTekst.split('\n').slice(0, -1).join('\n').trimEnd()}</pre>
+              </div>
+              <label className={styles.field}>
+                <span>Bevindingen</span>
+                <textarea
+                  value={formulier.beschrijving}
+                  onChange={wijzig('beschrijving')}
+                  rows={5}
+                  placeholder="Wat heb je onderzocht en gevonden?"
+                />
+              </label>
+            </>
+          )}
         </fieldset>
 
         {fout && <p className={styles.error} role="alert">{fout}</p>}
 
         <footer className={styles.footer}>
-          <span className={styles.hint}>Status wordt automatisch <strong>Open</strong>.</span>
+          <span className={styles.hint}>
+            {handmatig
+              ? <>Status wordt automatisch <strong>Open</strong>.</>
+              : <>Status wordt <strong>Open</strong>, of <strong>In behandeling</strong> als je al bevindingen invult.</>}
+          </span>
           <button type="button" className={styles.secondary} onClick={sluit} disabled={bezig}>Annuleren</button>
           <button type="submit" className={styles.primary} disabled={bezig}>
-            {bezig ? 'Bezig...' : 'Claim & ticket aanmaken'}
+            {bezig ? 'Bezig...' : handmatig ? 'Opslaan' : 'Claim & ticket aanmaken'}
           </button>
         </footer>
       </form>

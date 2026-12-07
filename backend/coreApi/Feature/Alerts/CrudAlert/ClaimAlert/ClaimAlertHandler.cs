@@ -12,7 +12,7 @@ public static class ClaimAlertHandler
     {
         // 1. Get the logged-in user and organization.
         var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
-        if (user?.KlantID is not Guid customerId)
+        if (user is null || !AlertToegang.MagClaimen(user))
             return Results.Forbid();
 
         // 2. Try to claim the alert in the database.
@@ -38,7 +38,7 @@ public static class ClaimAlertHandler
 
         return await db.Alerts
             .Where(alert =>
-                alert.AlertID == alertId &&
+                alert.AlertID == id &&
                 alert.KlantID == customerId &&
                 alert.AssignedUserId == null)
             .ExecuteUpdateAsync(
@@ -57,7 +57,7 @@ public static class ClaimAlertHandler
         return await db.Alerts.AsNoTracking()
             .Include(item => item.AssignedUser)
             .SingleOrDefaultAsync(
-                item => item.AlertID == alertId && item.KlantID == customerId,
+                item => item.AlertID == id && item.KlantID == customerId,
                 cancellationToken);
     }
 

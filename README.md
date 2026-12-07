@@ -72,6 +72,42 @@ Met het meegeleverde startprofiel draait de API in Development op `http://localh
 Swagger staat op `http://localhost:5294/swagger`; de healthcheck staat op `/health`.
 Herstart de backend na het wijzigen van je connection string.
 
+## Standaardaccounts seeden
+
+Bij het starten in Development controleert de backend automatisch de drie testaccounts.
+Ontbrekende accounts worden aangemaakt. Het vaste wachtwoord staat in `AccountSeeder.cs`.
+Voer vanuit `backend/coreApi/` uit nadat je je eigen databaseverbinding hebt ingesteld.
+
+```powershell
+dotnet ef database update -- --environment Development
+dotnet run
+```
+
+De seeder maakt de rollen `Klant`, `SOC-analist` en `Beheerder` en de accounts
+`klant`, `analist` en `beheerder`. Ze zijn gekoppeld aan dezelfde actieve ontwikkelklant.
+Alle drie gebruiken het wachtwoord uit `TestWachtwoord` in `AccountSeeder.cs`.
+Bij een wijziging van deze constante werkt de volgende Development-start ook bestaande seedaccounts bij.
+De klant krijgt `tickets.lezen`; de analist en beheerder krijgen ook `tickets.schrijven`.
+Voor een testsessie zonder wachtwoord en MFA gebruik je in Development via Swagger
+`POST /api/dev/login/klant`, `POST /api/dev/login/analist` of `POST /api/dev/login/beheerder`.
+Deze route werkt alleen voor de actieve, niet-geblokkeerde seedaccounts van de ontwikkelklant.
+Open daarna de frontend op `/overview`. Voor de normale login via `/login`
+loggen de drie seedaccounts in Development direct in met hun wachtwoord, zonder MFA.
+Andere accounts en omgevingen gebruiken de normale MFA-stap. Koppel die accounts
+eenmalig via `/mfa-setup` aan je eigen authenticator in de ontwikkelomgeving.
+
+Opnieuw uitvoeren maakt geen duplicaten en bewaart MFA en accountstatus.
+Alleen het wachtwoord van de drie seedaccounts wordt zo nodig gelijkgezet aan `TestWachtwoord`.
+Een bestaande accountnaam met een andere rol of klant geeft een fout.
+Bij bestaande standaardrollen vult de seeder ontbrekende ticketrechten aan en behoudt hij extra rechten.
+Met `dotnet run -- --seed` kun je ook alleen seeden en daarna stoppen.
+De SQL Server-uitvoering gebruikt een serialiseerbare transactie. Bij een fout worden de wijzigingen teruggedraaid.
+De automatische seeder draait alleen in Development.
+
+De rolcomments beschrijven de bedoelde toegang. De huidige alertcode controleert alleen actieve
+klanttoegang. De beheerder heeft voorlopig de werkende ticketrechten voor de ontwikkelklant;
+globaal systeembeheer en verdere rollencontroles worden bij de betreffende functies uitgewerkt.
+
 ## Testaccount maken
 
 Open Swagger en stuur naar `POST /api/gebruikers`:
@@ -83,9 +119,7 @@ Open Swagger en stuur naar `POST /api/gebruikers`:
   "email": "testanalist@example.test",
   "wachtwoord": "dit is mijn testwachtwoord",
   "isActief": true,
-  "klantId": null,
-  "rol": "Testanalist",
-  "rechten": []
+  "klantId": null
 }
 ```
 
@@ -93,8 +127,9 @@ Een nieuwe gebruiker geeft HTTP 201. Identity hasht het wachtwoord; de hash komt
 Nieuwe wachtwoorden moeten minimaal 15 tekens hebben, zonder verplichte hoofdletters, cijfers of symbolen.
 De huidige request accepteert maximaal 1024 tekens voor het wachtwoord.
 
-De handler zoekt de rol op en maakt die aan als hij ontbreekt.
-Bestaat de rol al, dan moeten de opgegeven rechten overeenkomen.
+Nieuwe accounts krijgen altijd `Geen toegang`, zonder rechten.
+Een beheerder kan via `/gebruikers` een rol en klant toekennen.
+De actuele rollen, rechten en API-controles staan in [de rechtenmatrix](docs/rechtenmatrix.md).
 Een klantgebruiker krijgt het ID van een bestaande klant; voor een interne analist mag `klantId` null zijn.
 Klanten kunnen in Development via `POST /api/klanten` aangemaakt worden.
 De aanmaakroutes voor gebruikers en klanten zijn alleen in Development geregistreerd.
@@ -130,14 +165,25 @@ wordt uitsluitend in Development geregistreerd.
    Daarnaast begrenst de API loginverzoeken tot tien per minuut per IP-adres (HTTP 429).
 5. Bij een geldig wachtwoord geeft de API HTTP 202 met `mfaVereist`, `challengeId` en `verlooptOp`.
    De challenge is vijf minuten geldig en wordt tijdelijk in het geheugen van dit API-proces bewaard.
-6. React toont dat extra verificatie nodig is. Er wordt op dit moment nog geen ingelogde sessie gemaakt.
+6. De drie seedaccounts krijgen in Development na een geldig wachtwoord direct een sessie.
+   Andere accounts gaan naar `/mfa`, waar de authenticatorcode wordt gecontroleerd voordat een sessie wordt gemaakt.
+7. Het dashboard controleert `/api/auth/me`. Een nieuw account zonder toegekende rechten ziet een wachtmelding.
 
-**MFA-verificatie en het activeren van de sessie moeten nog op US-02 aangesloten worden.**
+### MFA-accountvereisten
+
+- Het account moet bestaan, actief en niet geblokkeerd zijn. Voor het koppelen van een authenticator zijn de juiste gebruikersnaam en het juiste wachtwoord nodig.
+- Een wachtwoord moet minimaal 15 tekens bevatten. Cijfers, hoofdletters en speciale tekens zijn niet verplicht.
+- De authenticator gebruikt TOTP met SHA-1: een code bestaat uit 6 cijfers en verloopt na 30 seconden.
+- De directe Development-login voor de drie seedaccounts is de uitzondering op de MFA-stap.
+
+Koppel voor een lokaal testaccount eerst de authenticator-app via `/mfa-setup`.
+Dit scherm en `POST /api/gebruikers/mfa-setup` zijn alleen in Development beschikbaar.
+Scan de QR-code met Microsoft Authenticator en ga vervolgens naar `/login`.
 Een API-herstart verwijdert de tijdelijke challenges.
 De bestaande routes `GET /api/auth/me` en `POST /api/auth/logout` vereisen een ingelogde sessie.
 `/me` geeft de rol, rechten en klanttoegang terug en meldt ontbrekende actieve klanttoegang.
-Het demo-dashboard is nog rechtstreeks bereikbaar; de React-routebeveiliging en volledige koppeling met
-RBAC/tenantafscherming uit US-03 en US-05 zijn nog niet afgerond.
+De backend controleert rechten en klanttoegang voor alerts en tickets.
+Beheerders kunnen via `/gebruikers` standaardrollen en klanten toekennen.
 
 ## Controleren
 
@@ -146,42 +192,29 @@ Voer vanuit de repositorymap uit:
 ```powershell
 dotnet run --project backend\coreApi\coreApi.csproj
 
-dotnet test backend/coreApi.Tests/coreApi.Tests.csproj
+dotnet test backend\coreApi.Tests\coreApi.Tests.csproj
 
 npm.cmd --prefix frontend run build
-npm.cmd --prefix frontend run dev
+npm.cmd --prefix frontend run lint
 
 ```
 
 De backend is beschikbaar op `http://localhost:5294`. Open Swagger handmatig via
 `http://localhost:5294/swagger`; de browser wordt niet automatisch geopend.
 
-De backendtests gebruiken een aparte EF InMemory-testdatabase en hebben geen lokale SQL Server nodig.
+De meeste backendtests gebruiken EF InMemory en hebben geen SQL Server nodig. `TicketTests` en
+`AlertTests` gebruiken LocalDB om SQL Server-rowversion, de historie-trigger en gelijktijdige claims te
+testen. Voor die tests moet SQL Server LocalDB geinstalleerd zijn. Zonder LocalDB kun je de overige tests uitvoeren met:
+
+```powershell
+dotnet test backend\coreApi.Tests\coreApi.Tests.csproj --filter "FullyQualifiedName!~TicketTests&FullyQualifiedName!~AlertTests"
+```
+
 Test handmatig ook een geldig account, een fout wachtwoord, een inactief account en een onbereikbare backend.
-
-## Alert-SLA's
-
-Organisaties krijgen een eigen `SlaPolicy` met prioriteitsregels en een werktijdschema. De standaard is
-maandag-vrijdag, 09:00-17:00 UTC. Alle SLA-doelen tellen alleen binnen de ingestelde werktijden:
-
-| Prioriteit | Ernst    | Reactiedoel | Oplosdoel   |
-| ---------- | -------- | ----------- | ----------- |
-| P1         | Critical | 15 minuten  | 4 uur       |
-| P2         | High     | 60 minuten  | 8 uur       |
-| P3         | Medium   | 4 uur       | 24 uur      |
-| P4         | Low      | 1 werkdag   | 5 werkdagen |
-
-Bij het aanmaken van een alert worden de reactie- en oplosdeadline opgeslagen. De alertlijst sorteert
-eerst op prioriteit (severity) en daarna op de vroegste toepasselijke deadline. Het claimen van een alert
-legt de eerste reactietijd vast. Deadlineberekeningen van bestaande alerts veranderen niet wanneer later
-de SLA-regels worden aangepast.
-
-Nieuwe organisaties en bestaande organisaties krijgen de standaardregels via code en migratie. Er is
-nog geen API of scherm om SLA-instellingen te wijzigen; pas de organisatiegegevens in `SlaPolicies` en
-`SlaPriorityRules` aan totdat dat beheer als aparte taak is toegevoegd. `WorkingDaysMask` gebruikt
-bits 1, 2, 4, 8, 16, 32 en 64 voor maandag tot en met zondag; 31 betekent maandag-vrijdag. Per organisatie
-geldt nu één start- en eindtijd voor alle ingeschakelde dagen. Feestdagen en afwijkende tijden per weekdag
-worden nog niet ondersteund. Het vrije-tekstveld `Klant.SLA` wordt hiervoor niet gebruikt.
 
 BACKEND STARTEN
 dotnet run --project backend/coreApi
+
+GUIDO ACOUNT:
+"naam": "Guido",
+"wachtwoord": "123456789ABCDEFG",

@@ -39,54 +39,22 @@ public static class CreateAlertHandler
         SOC2DBContext db,
         CancellationToken cancellationToken)
     {
-        var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
-        return user?.KlantID;
-    }
+        var gebruiker = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
+        if (gebruiker?.KlantID is not Guid klantId)
+            return Results.Forbid();
 
-    private static IResult? ValidateRequest(CreateAlertRequest request)
-    {
-        var error = request.Valideer();
-        return error is null ? null : Results.ValidationProblem(new Dictionary<string, string[]> { ["alert"] = [error] });
-    }
+        var fout = request.Valideer();
+        if (fout is not null)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["alert"] = [fout] });
 
-    private static async Task<(SlaPolicy? Policy, SlaPriorityRule? Rule)> GetSla(
-        string severity,
-        Guid customerId,
-        SOC2DBContext db,
-        CancellationToken cancellationToken)
-    {
-        var priority = SlaPriorityExtensions.FromSeverity(severity);
-        var policy = await db.SlaPolicies
-            .Include(item => item.Rules)
-            .SingleOrDefaultAsync(item => item.KlantID == customerId, cancellationToken);
-        var rule = policy?.Rules.SingleOrDefault(item => item.Priority == priority);
-
-        return (policy, rule);
-    }
-
-    private static IResult CreateMissingSlaResult()
-    {
-        return Results.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            title: "SLA policy not configured",
-            detail: "The organization does not have a complete SLA rule for this alert's severity.");
-    }
-
-    private static Alert CreateAlert(
-        CreateAlertRequest request,
-        SlaDeadlines deadlines,
-        Guid customerId)
-    {
-        return new Alert
+        var alert = new Alert
         {
             Event = request.Event.Trim(),
             Severity = request.Severity,
             AffectedAsset = request.AffectedAsset.Trim(),
             DetectionTime = request.DetectionTime,
             ClosedTime = request.ClosedTime,
-            ResponseSlaDeadline = deadlines.ResponseDueAt,
-            ResolutionSlaDeadline = deadlines.ResolutionDueAt,
-            KlantID = customerId
+            KlantID = klantId
         };
     }
 
