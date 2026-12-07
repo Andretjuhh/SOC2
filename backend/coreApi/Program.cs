@@ -7,6 +7,7 @@ using CoreApi.Features.Gebruikers.SetupMfa;
 using CoreApi.Features.Gebruikers.CreateGebruiker;
 using CoreApi.Features.Gebruikers.Beheer;
 using CoreApi.Features.Klant.CreateKlant;
+using CoreApi.Features.Mail;
 using CoreApi.Features.Alerts;
 using CoreApi.Features.Tickets;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,8 @@ builder.Services.AddDbContext<SOC2DBContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddSOC2Identity(builder.Environment.IsDevelopment());
 builder.Services.AddScoped<AccountSeeder>();
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+builder.Services.AddScoped<IMailService, SmtpMailService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<MfaChallengeStore>();
 builder.Services.AddAuthorization();

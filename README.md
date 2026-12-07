@@ -195,3 +195,13 @@ dotnet run --project backend/coreApi
 GUIDO ACOUNT:
 "naam": "Guido",
 "wachtwoord": "123456789ABCDEFG",
+
+## Mailpit
+Om lokaal testmails te versturen en ontvangen is Mailkit aan dit project toegevoegd.
+Deze wordt automatisch gedownload bij het uitvoeren van dotnet run, indien dit niet het geval is kan je dotnet restore uitvoeren in de terminal.
+
+De lokale SMTP server werkt in een docker container, deze maak je aan met:
+```docker run -d --name mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 docker.io/axllent/mailpit```
+
+Deze kan je vervolgens in je browser benaderen met:
+```http://localhost:8025/```

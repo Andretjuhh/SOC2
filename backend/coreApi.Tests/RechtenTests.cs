@@ -17,7 +17,7 @@ public sealed class RechtenTests : MfaTestBase
     public async Task NieuwAccount_StartZonderRechtenEnKanGeenAlertClaimen()
     {
         var request = new CreateGebruikerRequest("Nieuw account", "nieuw", "nieuw@example.test", Password);
-        var result = await CreateGebruikerHandler.Handle(request, db, users, default);
+        var result = await CreateGebruikerHandler.Handle(request, db, users, new FakeMailService(), default);
         Assert.Equal(201, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
         var gebruiker = (await users.FindByNameAsync("nieuw"))!;
         Assert.Equal(RechtenMatrix.GeenToegang, gebruiker.Rol.Naam);

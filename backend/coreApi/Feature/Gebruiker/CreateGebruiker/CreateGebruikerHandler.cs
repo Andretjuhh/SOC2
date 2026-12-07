@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
+using CoreApi.Features.Mail;
 using CoreApi.Features.Tickets;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
@@ -11,7 +12,8 @@ namespace CoreApi.Features.Gebruikers.CreateGebruiker;
 public static class CreateGebruikerHandler
 {
     public static async Task<IResult> Handle(CreateGebruikerRequest request,
-        SOC2DBContext db, UserManager<Gebruiker> users, CancellationToken ct, ClaimsPrincipal? principal = null)
+        SOC2DBContext db, UserManager<Gebruiker> users, IMailService mail,
+        CancellationToken ct, ClaimsPrincipal? principal = null)
     {
         var fout = request.Valideer();
         if (fout is not null)
@@ -63,9 +65,23 @@ public static class CreateGebruikerHandler
             return Results.Conflict(new { melding = "Gebruikersnaam, rol of recht bestaat inmiddels al. Probeer opnieuw." });
         }
 
+        var mailVerstuurd = await VerstuurWelkomstMail(gebruiker, request.Wachtwoord, users, mail);
+
         var response = new CreateGebruikerResponse(gebruiker.Id, gebruiker.Naam,
-            gebruiker.UserName!, gebruiker.RolID, gebruiker.KlantID, gebruiker.IsActief);
+            gebruiker.UserName!, gebruiker.RolID, gebruiker.KlantID, gebruiker.IsActief, mailVerstuurd);
         return Results.Created((string?)null, response);
     }
 
+    private static async Task<bool> VerstuurWelkomstMail(Gebruiker gebruiker, string wachtwoord,
+        UserManager<Gebruiker> users, IMailService mail)
+    {
+        if (!(await users.ResetAuthenticatorKeyAsync(gebruiker)).Succeeded) return false;
+        var sleutel = await users.GetAuthenticatorKeyAsync(gebruiker);
+        if (string.IsNullOrEmpty(sleutel)) return false;
+        if (!(await users.SetTwoFactorEnabledAsync(gebruiker, true)).Succeeded) return false;
+
+        return await mail.VerstuurAsync(gebruiker.Email!, WelkomstMail.Onderwerp,
+            WelkomstMail.Maak(gebruiker.Naam, gebruiker.UserName!, wachtwoord, sleutel),
+            CancellationToken.None);
+    }
 }
