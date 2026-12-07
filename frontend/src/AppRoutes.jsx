@@ -12,6 +12,9 @@ import TicketPage from './pages/TicketPage'
 import GebruikersPage from './pages/GebruikersPage'
 import AppLayout from './layouts/AppLayout'
 import RequireLogin from './layouts/RequireLogin'
+import UserManagementPage from './pages/UserManagementPage'
+import UserRegistrationPage from './pages/UserRegistrationPage'
+import UserEditPage from './pages/UserEditPage'
 
 import AlertsProvider from './features/alerts/state/AlertsProvider'
 
@@ -33,6 +36,9 @@ function AppRoutes({ query, onQueryChange }) {
             <Route path="/tickets" element={<TicketPage />} />
             <Route path="/gebruikers" element={<GebruikersPage />} />
             <Route path="/cases" element={<CasesPage />} />
+            <Route path="/usermanagement" element={<UserManagementPage />} />
+            <Route path="/usermanagement/register" element={<UserRegistrationPage />} />
+            <Route path="/usermanagement/:id/edit" element={<UserEditPage />} />
           </Route>
         </Route>
       </Route>

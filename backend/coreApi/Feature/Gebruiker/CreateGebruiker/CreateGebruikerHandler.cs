@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
+using CoreApi.Features.Tickets;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +11,7 @@ namespace CoreApi.Features.Gebruikers.CreateGebruiker;
 public static class CreateGebruikerHandler
 {
     public static async Task<IResult> Handle(CreateGebruikerRequest request,
-        SOC2DBContext db, UserManager<Gebruiker> users, CancellationToken ct)
+        SOC2DBContext db, UserManager<Gebruiker> users, CancellationToken ct, ClaimsPrincipal? principal = null)
     {
         var fout = request.Valideer();
         if (fout is not null)
@@ -21,7 +23,22 @@ public static class CreateGebruikerHandler
         if (request.KlantId.HasValue && !await db.Klanten.AnyAsync(x => x.KlantID == request.KlantId, ct))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["klantId"] = ["Klant bestaat niet."] });
 
-        var rol = await db.Rollen.SingleOrDefaultAsync(rol => rol.Naam == RechtenMatrix.GeenToegang, ct);
+        var rolNaam = string.IsNullOrWhiteSpace(request.Rol) ? RechtenMatrix.GeenToegang : request.Rol.Trim();
+        if (!RechtenMatrix.Standaardrollen.Contains(rolNaam))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["rol"] = ["Kies een standaardrol."] });
+
+        if (rolNaam != RechtenMatrix.GeenToegang)
+        {
+            var aanroeper = principal is null ? null : await TicketToegang.HaalGebruikerOp(principal, db, ct);
+            if (aanroeper is null || !RechtenMatrix.IsBeheerder(aanroeper))
+                return Results.Forbid();
+            if (rolNaam is RechtenMatrix.Klant or RechtenMatrix.Analist && request.KlantId is null)
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["klantId"] = ["Deze rol moet aan een klant gekoppeld zijn."] });
+        }
+
+        var rol = await db.Rollen.SingleOrDefaultAsync(rol => rol.Naam == rolNaam, ct);
+        if (rol is null && rolNaam != RechtenMatrix.GeenToegang)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["rol"] = ["Deze rol bestaat nog niet in de database."] });
         if (rol is null) rol = new Rol { Naam = RechtenMatrix.GeenToegang };
 
         var gebruiker = new Gebruiker

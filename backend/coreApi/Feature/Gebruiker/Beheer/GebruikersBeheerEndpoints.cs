@@ -2,11 +2,15 @@ using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
 using CoreApi.Features.Tickets;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Gebruikers.Beheer;
 
 public sealed record RolToekennenRequest(Guid RolId, Guid? KlantId);
+
+public sealed record GebruikerBewerkenRequest(string Naam, string Gebruikersnaam, string Email,
+    bool IsActief, Guid? KlantId, string Rol, string ConcurrencyStamp);
 
 public static class GebruikersBeheerEndpoints
 {
@@ -16,6 +20,7 @@ public static class GebruikersBeheerEndpoints
         groep.MapGet("/gebruikers", ListGebruikers);
         groep.MapGet("/rollen", ListRollen);
         groep.MapGet("/klanten", ListKlanten);
+        groep.MapPut("/gebruikers/{id:guid}", BewerkGebruiker);
         groep.MapPut("/gebruikers/{id:guid}/rol", KenRolToe);
     }
 
@@ -32,6 +37,7 @@ public static class GebruikersBeheerEndpoints
             .Select(gebruiker => new
             {
                 gebruiker.Id, gebruiker.Naam, Gebruikersnaam = gebruiker.UserName,
+                gebruiker.Email, gebruiker.ConcurrencyStamp,
                 RolId = gebruiker.RolID, Rol = gebruiker.Rol.Naam, KlantId = gebruiker.KlantID, gebruiker.IsActief
             }).ToListAsync(ct));
     }
@@ -41,7 +47,11 @@ public static class GebruikersBeheerEndpoints
         if (!await IsBeheerder(principal, db, ct)) return Results.Forbid();
         string[] standaardrollen = [RechtenMatrix.GeenToegang, RechtenMatrix.Klant, RechtenMatrix.Analist, RechtenMatrix.Beheerder];
         return Results.Ok(await db.Rollen.AsNoTracking().Where(rol => standaardrollen.Contains(rol.Naam))
-            .OrderBy(rol => rol.Naam).Select(rol => new { Id = rol.RolID, rol.Naam }).ToListAsync(ct));
+            .OrderBy(rol => rol.Naam).Select(rol => new
+            {
+                Id = rol.RolID, rol.Naam, rol.Beschrijving,
+                Rechten = rol.Rechten.Select(recht => recht.Naam).OrderBy(naam => naam).ToList()
+            }).ToListAsync(ct));
     }
 
     private static async Task<IResult> ListKlanten(ClaimsPrincipal principal, SOC2DBContext db, CancellationToken ct)
@@ -49,6 +59,66 @@ public static class GebruikersBeheerEndpoints
         if (!await IsBeheerder(principal, db, ct)) return Results.Forbid();
         return Results.Ok(await db.Klanten.AsNoTracking().Where(klant => klant.isActief)
             .OrderBy(klant => klant.naam).Select(klant => new { Id = klant.KlantID, Naam = klant.naam }).ToListAsync(ct));
+    }
+
+    private static IResult Ongeldig(string veld, string melding) =>
+        Results.ValidationProblem(new Dictionary<string, string[]> { [veld] = [melding] });
+
+    private static async Task<IResult> BewerkGebruiker(Guid id, GebruikerBewerkenRequest request,
+        ClaimsPrincipal principal, SOC2DBContext db, UserManager<Gebruiker> users, CancellationToken ct)
+    {
+        var aanroeper = await TicketToegang.HaalGebruikerOp(principal, db, ct);
+        if (aanroeper is null || !RechtenMatrix.IsBeheerder(aanroeper)) return Results.Forbid();
+
+        var gebruiker = await db.Gebruikers.SingleOrDefaultAsync(gebruiker => gebruiker.Id == id, ct);
+        if (gebruiker is null) return Results.NotFound();
+
+        var naam = request.Naam?.Trim() ?? string.Empty;
+        var gebruikersnaam = request.Gebruikersnaam?.Trim() ?? string.Empty;
+        var email = request.Email?.Trim() ?? string.Empty;
+        if (naam.Length < 2) return Ongeldig("naam", "Vul een naam in van minimaal 2 tekens.");
+        if (gebruikersnaam.Length < 4) return Ongeldig("gebruikersnaam", "De gebruikersnaam moet minimaal 4 tekens hebben.");
+        if (!System.Net.Mail.MailAddress.TryCreate(email, out _)) return Ongeldig("email", "Vul een geldig e-mailadres in.");
+
+        string[] standaardrollen = [RechtenMatrix.GeenToegang, RechtenMatrix.Klant, RechtenMatrix.Analist, RechtenMatrix.Beheerder];
+        if (!standaardrollen.Contains(request.Rol)) return Ongeldig("rol", "Kies een standaardrol.");
+        var rol = await db.Rollen.SingleOrDefaultAsync(rol => rol.Naam == request.Rol, ct);
+        if (rol is null) return Ongeldig("rol", "Deze rol bestaat nog niet in de database.");
+
+        if (request.KlantId.HasValue && !await db.Klanten.AnyAsync(klant => klant.KlantID == request.KlantId && klant.isActief, ct))
+            return Ongeldig("klantId", "Kies een actieve klant.");
+        if (rol.Naam is RechtenMatrix.Klant or RechtenMatrix.Analist && request.KlantId is null)
+            return Ongeldig("klantId", "Deze rol moet aan een klant gekoppeld zijn.");
+
+        if (AccountSeeder.IsTestAccount(gebruiker) &&
+            (gebruiker.RolID != rol.RolID || gebruiker.KlantID != request.KlantId || gebruiker.UserName != gebruikersnaam))
+            return Results.Conflict(new { melding = "De drie standaardtestaccounts kunnen niet worden aangepast." });
+
+        if (gebruiker.Id == aanroeper.Id && (!request.IsActief || rol.Naam != RechtenMatrix.Beheerder))
+            return Results.Conflict(new { melding = "Je kan de rol van je eigen account niet wijzigen." });
+
+        if (gebruiker.ConcurrencyStamp != request.ConcurrencyStamp)
+            return Results.Conflict(new { melding = "De gebruiker is gewijzigd. Ververs het overzicht." });
+
+        gebruiker.Naam = naam;
+        gebruiker.UserName = gebruikersnaam;
+        gebruiker.Email = email;
+        gebruiker.IsActief = request.IsActief;
+        gebruiker.KlantID = request.KlantId;
+        gebruiker.Rol = rol;
+        gebruiker.RolID = rol.RolID;
+        await users.UpdateNormalizedUserNameAsync(gebruiker);
+        await users.UpdateNormalizedEmailAsync(gebruiker);
+
+        var resultaat = await users.UpdateAsync(gebruiker);
+        if (resultaat.Succeeded) return Results.Ok(new { gebruiker.ConcurrencyStamp });
+
+        if (resultaat.Errors.Any(fout => fout.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)))
+            return Results.Conflict(new { melding = "De gebruiker is intussen gewijzigd. Ververs het overzicht." });
+        if (resultaat.Errors.Any(fout => fout.Code is nameof(IdentityErrorDescriber.DuplicateUserName) or nameof(IdentityErrorDescriber.DuplicateEmail)))
+            return Results.Conflict(new { melding = "Deze gebruikersnaam of dit e-mailadres is al in gebruik." });
+        return Results.ValidationProblem(resultaat.Errors.GroupBy(fout => fout.Code)
+            .ToDictionary(groep => groep.Key, groep => groep.Select(fout => fout.Description).ToArray()));
     }
 
     private static async Task<IResult> KenRolToe(Guid id, RolToekennenRequest request,
