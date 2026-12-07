@@ -17,23 +17,6 @@ export const CATEGORIEEN = [
 
 export const TITEL_MAX_LENGTE = 200
 
-// Kopregel in de beschrijving: alles erboven komt uit de alert en ligt vast, eronder schrijft de analist
-export const BEVINDINGEN_KOP = 'Bevindingen:'
-
-// Splitst een beschrijving in het vaste deel uit de alert en de vrije bevindingen.
-// Zonder kopregel (bijvoorbeeld een handmatig ticket) is de hele tekst vrij.
-export function splitsBeschrijving(beschrijving) {
-  const regels = beschrijving.split('\n')
-  const index = regels.findIndex((regel) => regel.trim() === BEVINDINGEN_KOP)
-  if (index === -1) return { vast: null, vrij: beschrijving }
-  return { vast: regels.slice(0, index + 1).join('\n'), vrij: regels.slice(index + 1).join('\n') }
-}
-
-export function voegBeschrijvingSamen(vast, vrij) {
-  if (vast === null) return vrij
-  return vrij.trim() ? `${vast}\n${vrij}` : vast
-}
-
 const PRIORITEIT_PER_SEVERITY = {
   Critical: 'Kritiek',
   High: 'Hoog',
@@ -59,23 +42,16 @@ function stelCategorieVoor(alertNaam) {
   return match ? match[0] : 'Overig'
 }
 
-// Leeg formulier voor een handmatig ticket, bijvoorbeeld een melding van een klant zonder alert.
-// Prioriteit en categorie zijn leeg, zodat de analist ze bewust moet kiezen.
-export function leegTicket() {
-  return { titel: '', beschrijving: '', prioriteit: '', categorie: '' }
-}
-
 // Maakt de beginwaarden van het ticketformulier op basis van een alert uit de alertlijst.
-// De eigenaar staat er bewust niet in: die is op dit moment nog niet bekend, want de alert
-// wordt pas na het opslaan geclaimd. Wie het ticket heeft geclaimd, staat bij het ticket zelf.
 export function maakTicketVanAlert(alert) {
   const beschrijving = [
     `Aangemaakt vanuit alert: ${alert.type}`,
     `Ernst: ${alert.severity}`,
     `Getroffen asset: ${alert.target}`,
     `Gedetecteerd: ${alert.time}`,
+    `Eigenaar alert: ${alert.owner}`,
     '',
-    BEVINDINGEN_KOP,
+    'Bevindingen:',
     '',
   ].join('\n')
 

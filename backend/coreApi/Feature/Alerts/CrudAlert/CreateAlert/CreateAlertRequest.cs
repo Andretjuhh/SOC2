@@ -5,8 +5,7 @@ public sealed record CreateAlertRequest(
     string Severity,
     string AffectedAsset,
     DateTime DetectionTime,
-    DateTime? ClosedTime = null,
-    Guid? KlantId = null)
+    DateTime? ClosedTime = null)
 {
     public string? Valideer()
     {

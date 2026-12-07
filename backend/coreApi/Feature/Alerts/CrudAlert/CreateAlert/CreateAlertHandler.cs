@@ -1,9 +1,7 @@
 using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
-using CoreApi.Features.Alerts.Sla;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Alerts.CreateAlert;
 
@@ -15,79 +13,27 @@ public static class CreateAlertHandler
         SOC2DBContext db,
         CancellationToken cancellationToken)
     {
-        var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
-        if (user is null || user.KlantID is not Guid customerId || !AlertToegang.MagSchrijven(user))
+        var gebruiker = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
+        if (gebruiker?.KlantID is not Guid klantId)
             return Results.Forbid();
 
-        var validationResult = ValidateRequest(request);
-        if (validationResult is not null)
-            return validationResult;
+        var fout = request.Valideer();
+        if (fout is not null)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["alert"] = [fout] });
 
-        var sla = await GetSla(request.Severity, customerId, db, cancellationToken);
-        if (sla.Policy is null || sla.Rule is null)
-            return CreateMissingSlaResult();
-
-        var deadlines = SlaDeadlineCalculator.Calculate(request.DetectionTime, sla.Policy, sla.Rule);
-        var alert = CreateAlert(request, deadlines, customerId);
-
-        return await SaveAndReturnAlert(alert, db, cancellationToken);
-    }
-
-    private static IResult? ValidateRequest(CreateAlertRequest request)
-    {
-        var error = request.Valideer();
-        return error is null
-            ? null
-            : Results.ValidationProblem(new Dictionary<string, string[]> { ["alert"] = [error] });
-    }
-
-    private static async Task<(SlaPolicy? Policy, SlaPriorityRule? Rule)> GetSla(
-        string severity,
-        Guid customerId,
-        SOC2DBContext db,
-        CancellationToken cancellationToken)
-    {
-        var priority = SlaPriorityExtensions.FromSeverity(severity);
-        var policy = await db.SlaPolicies
-            .Include(item => item.Rules)
-            .SingleOrDefaultAsync(item => item.KlantID == customerId, cancellationToken);
-        var rule = policy?.Rules.SingleOrDefault(item => item.Priority == priority);
-
-        return (policy, rule);
-    }
-
-    private static IResult CreateMissingSlaResult() =>
-        Results.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            title: "SLA policy not configured",
-            detail: "The organization does not have a complete SLA rule for this alert's severity.");
-
-    private static Alert CreateAlert(
-        CreateAlertRequest request,
-        SlaDeadlines deadlines,
-        Guid customerId) =>
-        new()
+        var alert = new Alert
         {
             Event = request.Event.Trim(),
             Severity = request.Severity,
             AffectedAsset = request.AffectedAsset.Trim(),
             DetectionTime = request.DetectionTime,
             ClosedTime = request.ClosedTime,
-            ResponseSlaDeadline = deadlines.ResponseDueAt,
-            ResolutionSlaDeadline = deadlines.ResolutionDueAt,
-            KlantID = customerId
+            KlantID = klantId
         };
 
-    private static async Task<IResult> SaveAndReturnAlert(
-        Alert alert,
-        SOC2DBContext db,
-        CancellationToken cancellationToken)
-    {
         db.Alerts.Add(alert);
         await db.SaveChangesAsync(cancellationToken);
 
-        return Results.Created(
-            $"/api/alerts/{alert.AlertID}",
-            AlertResponse.Van(alert));
+        return Results.Created($"/api/alerts/{alert.AlertID}", AlertResponse.Van(alert));
     }
 }

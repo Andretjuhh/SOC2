@@ -21,9 +21,7 @@ public sealed record TicketOverzichtResponse(
     DateTime AangemaaktOp,
     DateTime? AfgerondOp,
     DateTime LaatstGewijzigdOp,
-    byte[] Versie,
-    int? CaseID,
-    string? CaseNummer);
+    byte[] Versie);
 
 public static class ListTicketsHandler
 {
@@ -37,7 +35,7 @@ public static class ListTicketsHandler
 
         // Alleen tickets van de eigen klant, nieuwste eerst
         var regels = await db.Tickets.AsNoTracking()
-            .Where(x => (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID))
+            .Where(x => x.KlantID == gebruiker.KlantID)
             .OrderByDescending(x => x.AangemaaktOp)
             .Select(x => new
             {
@@ -68,9 +66,7 @@ public static class ListTicketsHandler
                 ticket.AangemaaktOp,
                 ticket.AfgerondOp,
                 regel.LaatsteWijziging ?? ticket.AangemaaktOp,
-                ticket.Versie,
-                ticket.CaseID,
-                ticket.CaseNummer);
+                ticket.Versie);
         }).ToList();
 
         return Results.Ok(tickets);
