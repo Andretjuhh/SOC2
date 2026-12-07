@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
+import CreateTicketDialog from '../features/tickets/CreateTicketDialog'
 import TicketDetailPanel from '../features/tickets/TicketDetailPanel'
 import useTickets from '../features/tickets/useTickets'
 import {
@@ -13,7 +15,12 @@ function TicketPage() {
   const { tickets, loading, error, herlaad } = useTickets()
   const [statusFilter, setStatusFilter] = useState(ALLE)
   const [zoekterm, setZoekterm] = useState('')
-  const [geselecteerdId, setGeselecteerdId] = useState(null)
+  // Het geopende ticket staat in de URL (?ticket=5), zodat een case er direct naartoe kan linken
+  const [zoekParams, setZoekParams] = useSearchParams()
+  const geselecteerdId = Number(zoekParams.get('ticket')) || null
+  const setGeselecteerdId = (ticketId) => setZoekParams(ticketId ? { ticket: String(ticketId) } : {})
+  const [nieuwOpen, setNieuwOpen] = useState(false)
+  const [succes, setSucces] = useState('')
 
   const aantalPerStatus = useMemo(() => {
     const aantallen = Object.fromEntries(STATUSSEN.map((status) => [status.value, 0]))
@@ -25,13 +32,19 @@ function TicketPage() {
     const term = zoekterm.trim().toLowerCase()
     return tickets.filter((ticket) => {
       const statusKlopt = statusFilter === ALLE || ticket.status === statusFilter
-      const zoekKlopt = !term || [ticket.ticketNummer, ticket.titel, ticket.aangemaaktDoorNaam, ticket.aangemaaktDoorGebruikersnaam, ticket.beschrijving]
+      const zoekKlopt = !term || [ticket.ticketNummer, ticket.titel, ticket.aangemaaktDoorNaam, ticket.aangemaaktDoorGebruikersnaam, ticket.beschrijving, ticket.caseNummer ?? '']
         .join(' ').toLowerCase().includes(term)
       return statusKlopt && zoekKlopt
     })
   }, [tickets, statusFilter, zoekterm])
 
   const geselecteerd = tickets.find((ticket) => ticket.ticketID === geselecteerdId) ?? null
+
+  function handleNieuwAangemaakt(ticket) {
+    setNieuwOpen(false)
+    setSucces(`Ticket ${ticket.ticketNummer} is aangemaakt met status Open.`)
+    herlaad()
+  }
 
   function selecteerMetToets(event, ticketId) {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -45,12 +58,24 @@ function TicketPage() {
       <header className={styles.kop}>
         <div>
           <h1>Tickets</h1>
-          <p>Tickets die vanuit alerts zijn geclaimd. Klik op een ticket voor alle details.</p>
+          <p>Tickets ontstaan meestal door een alert te claimen. Voor een melding zonder alert maak je hier handmatig een ticket aan.</p>
         </div>
-        <button type="button" className={styles.knop} onClick={herlaad} disabled={loading}>
-          {loading ? 'Laden…' : 'Vernieuwen'}
-        </button>
+        <div className={styles.kopKnoppen}>
+          <button type="button" className={styles.knop} onClick={herlaad} disabled={loading}>
+            {loading ? 'Laden…' : 'Vernieuwen'}
+          </button>
+          <button type="button" className={`${styles.knop} ${styles.knopNieuw}`} onClick={() => { setSucces(''); setNieuwOpen(true) }}>
+            + Nieuw ticket
+          </button>
+        </div>
       </header>
+
+      {succes && (
+        <p className={styles.succes} role="status">
+          {succes}
+          <button type="button" className={styles.melderSluit} onClick={() => setSucces('')} aria-label="Melding sluiten">×</button>
+        </p>
+      )}
 
       <div className={styles.indeling}>
         <section className={`panel ${styles.lijst}`}>
@@ -107,7 +132,10 @@ function TicketPage() {
                       </span>
                     </td>
                     <td>{categorieLabel(ticket.categorie)}</td>
-                    <td><span className={`${styles.status} ${styles[`status${ticket.status}`]}`}>{statusLabel(ticket.status)}</span></td>
+                    <td>
+                      <span className={`${styles.status} ${styles[`status${ticket.status}`]}`}>{statusLabel(ticket.status)}</span>
+                      {ticket.caseNummer && <span className={styles.caseKlein}>→ {ticket.caseNummer}</span>}
+                    </td>
                     <td>
                       <span className={styles.persoon}>
                         <span className={styles.avatar} aria-hidden="true">{initialen(ticket.aangemaaktDoorNaam)}</span>
@@ -142,6 +170,14 @@ function TicketPage() {
             key={geselecteerd.ticketID}
             ticket={geselecteerd}
             onClose={() => setGeselecteerdId(null)}
+            onGewijzigd={herlaad}
+          />
+        )}
+
+        {nieuwOpen && (
+          <CreateTicketDialog
+            onClose={() => setNieuwOpen(false)}
+            onCreated={handleNieuwAangemaakt}
           />
         )}
       </div>

@@ -148,6 +148,13 @@ Open de URL die Vite toont, gevolgd door `/login`, meestal `http://localhost:517
 Het inlogformulier heeft geen eigen CSS. De bestaande globale stijlen blijven gelden.
 Vite stuurt `/api`-verzoeken door naar `http://localhost:5294`.
 Gebruik je een andere backendpoort, wijzig dan de proxy in `frontend/vite.config.js` en herstart Vite.
+De alertlijst en de daarvan afgeleide tellingen worden elke 10 seconden vernieuwd.
+Na een mislukte aanvraag wordt opnieuw geprobeerd; bij netwerkherstel of terugkeer naar het tabblad volgt direct een nieuwe poging.
+Op de overviewpagina kan de alertgenerator de simulatieklok versnellen; op de hoogste stand gaan
+24 gesimuleerde uren voorbij in 10 echte seconden. De klok versnelt de SLA-countdowns in de interface;
+detectie- en reactietijdstempels in de database blijven echte tijden. De knop **Delete all alerts**
+verwijdert zonder extra bevestiging alle alerts uit de ontwikkeldatabase. Deze onbeschermde verwijderroute
+wordt uitsluitend in Development geregistreerd.
 
 ## Huidige inlogflow (US-01)
 
@@ -162,7 +169,16 @@ Gebruik je een andere backendpoort, wijzig dan de proxy in `frontend/vite.config
    Andere accounts gaan naar `/mfa`, waar de authenticatorcode wordt gecontroleerd voordat een sessie wordt gemaakt.
 7. Het dashboard controleert `/api/auth/me`. Een nieuw account zonder toegekende rechten ziet een wachtmelding.
 
-De MFA-routes zijn aangesloten. Voor een nieuw account koppel je de authenticator in Development via `/mfa-setup`.
+### MFA-accountvereisten
+
+- Het account moet bestaan, actief en niet geblokkeerd zijn. Voor het koppelen van een authenticator zijn de juiste gebruikersnaam en het juiste wachtwoord nodig.
+- Een wachtwoord moet minimaal 15 tekens bevatten. Cijfers, hoofdletters en speciale tekens zijn niet verplicht.
+- De authenticator gebruikt TOTP met SHA-1: een code bestaat uit 6 cijfers en verloopt na 30 seconden.
+- De directe Development-login voor de drie seedaccounts is de uitzondering op de MFA-stap.
+
+Koppel voor een lokaal testaccount eerst de authenticator-app via `/mfa-setup`.
+Dit scherm en `POST /api/gebruikers/mfa-setup` zijn alleen in Development beschikbaar.
+Scan de QR-code met Microsoft Authenticator en ga vervolgens naar `/login`.
 Een API-herstart verwijdert de tijdelijke challenges.
 De bestaande routes `GET /api/auth/me` en `POST /api/auth/logout` vereisen een ingelogde sessie.
 `/me` geeft de rol, rechten en klanttoegang terug en meldt ontbrekende actieve klanttoegang.
@@ -176,25 +192,28 @@ Voer vanuit de repositorymap uit:
 ```powershell
 dotnet run --project backend\coreApi\coreApi.csproj
 
-dotnet test backend/coreApi.Tests/coreApi.Tests.csproj
+dotnet test backend\coreApi.Tests\coreApi.Tests.csproj
 
 npm.cmd --prefix frontend run build
-npm.cmd --prefix frontend run dev
+npm.cmd --prefix frontend run lint
 
 ```
 
 De backend is beschikbaar op `http://localhost:5294`. Open Swagger handmatig via
 `http://localhost:5294/swagger`; de browser wordt niet automatisch geopend.
 
-De backendtests gebruiken een aparte EF InMemory-testdatabase en hebben geen lokale SQL Server nodig.
+De meeste backendtests gebruiken EF InMemory en hebben geen SQL Server nodig. `TicketTests` en
+`AlertTests` gebruiken LocalDB om SQL Server-rowversion, de historie-trigger en gelijktijdige claims te
+testen. Voor die tests moet SQL Server LocalDB geinstalleerd zijn. Zonder LocalDB kun je de overige tests uitvoeren met:
+
+```powershell
+dotnet test backend\coreApi.Tests\coreApi.Tests.csproj --filter "FullyQualifiedName!~TicketTests&FullyQualifiedName!~AlertTests"
+```
+
 Test handmatig ook een geldig account, een fout wachtwoord, een inactief account en een onbereikbare backend.
 
 BACKEND STARTEN
 dotnet run --project backend/coreApi
-
-GUIDO ACOUNT:
-"naam": "Guido",
-"wachtwoord": "123456789ABCDEFG",
 
 ## Mailpit
 Om lokaal testmails te versturen en ontvangen is Mailkit aan dit project toegevoegd.

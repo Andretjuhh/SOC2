@@ -59,13 +59,6 @@
   width: 100%;
 }
 
-.mfa-accountvelden {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
 .mfa-velden {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -140,17 +133,21 @@
 }
 
 .mfa-terug {
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 6px;
-  color: #a79fff;
+  width: 100%;
+  height: 38px;
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: #c4c6d2;
   background: transparent;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
 }
 
 .mfa-terug:hover {
-  color: #d4cfff;
+  border-color: #34364a;
+  color: #f0f0f6;
   background: #1b1e29;
 }
 

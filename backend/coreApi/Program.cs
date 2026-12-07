@@ -9,6 +9,8 @@ using CoreApi.Features.Gebruikers.Beheer;
 using CoreApi.Features.Klant.CreateKlant;
 using CoreApi.Features.Mail;
 using CoreApi.Features.Alerts;
+using CoreApi.Features.Alerts.CrudAlert.DeleteAlerts;
+using CoreApi.Features.Cases;
 using CoreApi.Features.Tickets;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +39,24 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+// Oude tickets bijwerken: alsnog aan hun alert koppelen (zie AlertKoppeling) en de statusregel
+// toepassen (zie TicketRegels). Lukt het niet, dan start de API gewoon.
+using (var scope = app.Services.CreateScope())
+{
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<SOC2DBContext>();
+        var gekoppeld = await AlertKoppeling.KoppelOudeTicketsAsync(db);
+        if (gekoppeld > 0)
+            app.Logger.LogInformation("{Aantal} oude ticket(s) gekoppeld aan hun alert.", gekoppeld);
+        await TicketRegels.CorrigeerBestaandeTicketsAsync(db);
+    }
+    catch (Exception fout)
+    {
+        app.Logger.LogWarning(fout, "Ticketstatussen konden niet worden gecorrigeerd.");
+    }
+}
+
 if (args.Contains("--seed") && !app.Environment.IsDevelopment())
     throw new InvalidOperationException("De ontwikkelaccounts mogen alleen in Development worden aangemaakt.");
 
@@ -57,6 +77,11 @@ if (app.Environment.IsDevelopment())
     app.MapGroup("/api/gebruikers").WithTags("Gebruikers").MapSetupMfaEndpoint()
         .RequireRateLimiting("login");
     app.MapGroup("/api/klanten").WithTags("Klanten").MapCreateKlantEndpoint();
+    app.MapDelete("/api/alerts", DeleteAlertsHandler.Handle)
+        .WithName("DeleteAllAlertsForDevelopment")
+        .WithTags("Alerts")
+        .WithSummary("Delete all alerts from the development database")
+        .Produces<int>(200);
 }
 
 app.UseRateLimiter();
@@ -66,6 +91,7 @@ app.MapAuthEndpoints();
 app.MapGebruikersBeheerEndpoints();
 app.MapTicketEndpoints();
 app.MapAlertEndpoints();
+app.MapCaseEndpoints();
 
 app.MapGet("/health", () => TypedResults.Ok(new { status = "Healthy" }))
     .WithName("HealthCheck")
