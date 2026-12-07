@@ -36,7 +36,6 @@ function AlertsPage({ query, onQueryChange }) {
     claimingAlertId,
   } = useAlertData()
   const [alerts, setAlerts] = useState([])
-  const [ticketsByAlert, setTicketsByAlert] = useState({})
   const [alertVoorTicket, setAlertVoorTicket] = useState(null)
   const [totalCount, setTotalCount] = useState(0)
   const [priorityFilter, setPriorityFilter] = useState('All events')
@@ -50,11 +49,7 @@ function AlertsPage({ query, onQueryChange }) {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
 
-  function handleTicketAangemaakt(ticket) {
-    setTicketsByAlert((current) => ({
-      ...current,
-      [alertVoorTicket.id]: ticket.ticketNummer ?? null,
-    }))
+  function handleTicketAangemaakt() {
     claimAlert(alertVoorTicket.id)
     setAlertVoorTicket(null)
   }

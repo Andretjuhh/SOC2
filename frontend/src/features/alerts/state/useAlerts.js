@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { filterAlerts } from '../utils/filterAlerts'
 import { getAlertMetrics } from '../utils/getAlertMetrics'
+import { startAlertPolling } from './alertPolling'
 
 async function fetchAlerts(url, signal) {
   const requestConfig = { signal }
@@ -47,24 +48,34 @@ function mapAlertData(data) {
       closedTimeValue = new Date(alert.closedTime).toLocaleString()
     }
 
+    const firstResponseTime = alert.firstResponseTime ?? null
+    const applicableSlaDeadline = alert.applicableSlaDeadline
+      ?? (firstResponseTime === null ? alert.responseSlaDeadline : alert.resolutionSlaDeadline)
+
     return {
       id: alert.alertId ?? alert.alertID,
       type: alertType,
       severity: alert.severity,
-      status: alert.status ?? (hasClosedTime ? 'Closed' : 'New'),
+      status: alert.status ?? (hasClosedTime ? 'Closed' : hasOwner ? 'InProgress' : 'Open'),
       owner: ownerName,
       isClaimed: hasOwner,
       claimedByYou: alert.claimedByYou === true,
       target: alert.affectedAsset,
       time: new Date(alert.detectionTime).toLocaleTimeString(),
+      detectionTime: alert.detectionTime,
       closedTime: closedTimeValue,
+      firstResponseTime,
+      responseSlaDeadline: alert.responseSlaDeadline ?? null,
+      resolutionSlaDeadline: alert.resolutionSlaDeadline ?? null,
+      applicableSlaDeadline,
+      slaStage: firstResponseTime === null ? 'Respond by' : 'Resolve by',
     }
   })
 
   return mappedAlerts
 }
 
-export default function useAlerts(query) {
+export default function useAlerts(query, now) {
   const [severityFilter, setSeverityFilter] = useState('All events')
   const [alerts, setAlerts] = useState([])
   const [testTemplates, setTestTemplates] = useState([])
@@ -72,6 +83,7 @@ export default function useAlerts(query) {
   const [error, setError] = useState('')
   const [claimNotice, setClaimNotice] = useState('')
   const [claimingAlertId, setClaimingAlertId] = useState(null)
+  const [deletingAlerts, setDeletingAlerts] = useState(false)
 
   const refreshAlerts = useCallback(async (signal) => {
     try {
@@ -125,9 +137,17 @@ export default function useAlerts(query) {
     }
   }, [refreshAlerts])
 
+  useEffect(() => {
+    if (loading) {
+      return undefined
+    }
+
+    return startAlertPolling(refreshAlerts)
+  }, [loading, refreshAlerts])
+
   const filteredEvents = useMemo(
-    () => filterAlerts(alerts, query, severityFilter),
-    [alerts, query, severityFilter],
+    () => filterAlerts(alerts, query, severityFilter, now),
+    [alerts, query, severityFilter, now],
   )
 
   const metrics = useMemo(() => getAlertMetrics(alerts), [alerts])
@@ -156,6 +176,26 @@ export default function useAlerts(query) {
       setError('')
     } catch (requestError) {
       setError(requestError.message)
+    }
+  }, [])
+
+  const deleteAllAlerts = useCallback(async () => {
+    setDeletingAlerts(true)
+    setError('')
+
+    try {
+      const response = await fetch('/api/alerts', { method: 'DELETE' })
+      if (!response.ok) {
+        throw new Error(`Deleting alerts failed (${response.status}).`)
+      }
+
+      setAlerts([])
+      return true
+    } catch (requestError) {
+      setError(requestError.message)
+      return false
+    } finally {
+      setDeletingAlerts(false)
     }
   }, [])
 
@@ -198,6 +238,8 @@ export default function useAlerts(query) {
     severityFilter,
     setSeverityFilter,
     metrics,
+    deletingAlerts,
+    deleteAllAlerts,
     addAlert,
     claimAlert,
     refreshAlerts,

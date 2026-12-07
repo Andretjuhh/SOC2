@@ -12,7 +12,15 @@ function GeneratorButton({ label, onClick, disabled, className, children }) {
   )
 }
 
-export default function AlertGeneratorPanel({ generator, templates, loading, onReset }) {
+export default function AlertGeneratorPanel({
+  generator,
+  templates,
+  loading,
+  onReset,
+  onDeleteAll,
+  deletingAlerts,
+  simulationClock,
+}) {
   const {
     running,
     toggleRunning,
@@ -26,6 +34,22 @@ export default function AlertGeneratorPanel({ generator, templates, loading, onR
   return (
     <section className="alert-generator" aria-label="Alert generator">
       <h2>Alert generator</h2>
+      <label className="alert-generator-time">
+        <span>Simulation time speed</span>
+        <select
+          value={simulationClock.speedMultiplier}
+          onChange={(event) => simulationClock.setSpeedMultiplier(Number(event.target.value))}
+          aria-label="Simulation time speed"
+        >
+          <option value="1">1× real time</option>
+          <option value="60">60×</option>
+          <option value="3600">1 hour per second</option>
+          <option value="8640">24 hours per 10 seconds</option>
+        </select>
+      </label>
+      <p className="alert-generator-sim-time">
+        Simulation time: {new Date(simulationClock.now).toLocaleString()}
+      </p>
       <div className="alert-generator-controls">
         <GeneratorButton
           label="Make alerts arrive faster"
@@ -63,6 +87,14 @@ export default function AlertGeneratorPanel({ generator, templates, loading, onR
           className="alert-generator-reset"
         >
           Reload
+        </GeneratorButton>
+        <GeneratorButton
+          label="Delete all alerts for this organization"
+          onClick={onDeleteAll}
+          disabled={loading || deletingAlerts}
+          className="alert-generator-delete"
+        >
+          {deletingAlerts ? 'Deleting…' : 'Delete all alerts'}
         </GeneratorButton>
       </div>
     </section>

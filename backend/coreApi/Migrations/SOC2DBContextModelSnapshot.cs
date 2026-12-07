@@ -49,8 +49,17 @@ namespace coreApi.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<DateTime?>("FirstResponseTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid>("KlantID")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ResolutionSlaDeadline")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ResponseSlaDeadline")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Severity")
                         .IsRequired()
@@ -325,6 +334,55 @@ namespace coreApi.Migrations
                     b.ToTable("Rollen");
                 });
 
+            modelBuilder.Entity("CoreApi.Domain.SlaPolicy", b =>
+                {
+                    b.Property<Guid>("KlantID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<TimeOnly>("BusinessDayEnd")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("BusinessDayStart")
+                        .HasColumnType("time");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("WorkingDaysMask")
+                        .HasColumnType("int");
+
+                    b.HasKey("KlantID");
+
+                    b.ToTable("SlaPolicies");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.SlaPriorityRule", b =>
+                {
+                    b.Property<Guid>("KlantID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ResolutionTarget")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ResolutionTargetUnit")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ResponseTarget")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ResponseTargetUnit")
+                        .HasColumnType("int");
+
+                    b.HasKey("KlantID", "Priority");
+
+                    b.ToTable("SlaPriorityRules");
+                });
+
             modelBuilder.Entity("CoreApi.Domain.Ticket", b =>
                 {
                     b.Property<int>("TicketID")
@@ -567,6 +625,28 @@ namespace coreApi.Migrations
                     b.Navigation("Rol");
                 });
 
+            modelBuilder.Entity("CoreApi.Domain.SlaPolicy", b =>
+                {
+                    b.HasOne("CoreApi.Domain.Klant", "Klant")
+                        .WithOne("SlaPolicy")
+                        .HasForeignKey("CoreApi.Domain.SlaPolicy", "KlantID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Klant");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.SlaPriorityRule", b =>
+                {
+                    b.HasOne("CoreApi.Domain.SlaPolicy", "Policy")
+                        .WithMany("Rules")
+                        .HasForeignKey("KlantID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Policy");
+                });
+
             modelBuilder.Entity("CoreApi.Domain.Ticket", b =>
                 {
                     b.HasOne("CoreApi.Domain.Alert", "Alert")
@@ -662,11 +742,18 @@ namespace coreApi.Migrations
                     b.Navigation("Alerts");
 
                     b.Navigation("Gebruikers");
+
+                    b.Navigation("SlaPolicy");
                 });
 
             modelBuilder.Entity("CoreApi.Domain.Rol", b =>
                 {
                     b.Navigation("Gebruikers");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.SlaPolicy", b =>
+                {
+                    b.Navigation("Rules");
                 });
 
             modelBuilder.Entity("CoreApi.Domain.Ticket", b =>
