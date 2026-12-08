@@ -219,6 +219,6 @@ public static class FilterAlertsHandler
             totalCount,
             items,
             customers,
-            ownCustomerId?.ToString() ?? ""));
+            user.KlantID?.ToString() ?? ""));
     }
 }
