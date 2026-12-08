@@ -2,6 +2,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 
 import ActivityPage from './pages/ActivityPage'
 import AlertsPage from './pages/AlertsPage'
+import AlertDetailPage from './pages/AlertDetailPage'
 import AssetsPage from './pages/AssetsPage'
 import CasesPage from './pages/CasesPage'
 import LoginPage from './pages/LoginPage'
@@ -35,6 +36,7 @@ function AppRoutes({ query, onQueryChange }) {
             <Route path="/overview" element={<OverviewPage />} />
             <Route element={<RequireRecht recht="alerts.lezen" />}>
               <Route path="/alerts" element={<AlertsPage query={query} onQueryChange={onQueryChange} />} />
+              <Route path="/alerts/:id" element={<AlertDetailPage />} />
             </Route>
             <Route path="/activity" element={<ActivityPage />} />
             <Route path="/assets" element={<AssetsPage />} />

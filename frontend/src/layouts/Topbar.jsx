@@ -34,15 +34,6 @@ function Topbar({ query, onQueryChange }) {
     <header className="topbar">
       <div className="breadcrumbs"><span>Security</span><Icon name="chevron" size={14} /><strong>Overview</strong></div>
       <div className="topbar-actions">
-        <label className="search-box">
-          <Icon name="search" size={17} />
-          <input
-            aria-label="Search alerts"
-            placeholder="Search alerts..."
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-          />
-        </label>
         <button className="icon-button notification-button" type="button" aria-label="Notifications">
           <Icon name="bell" />
           <span className="notification-dot" />

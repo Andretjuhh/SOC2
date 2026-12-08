@@ -65,6 +65,8 @@ function mapAlertData(data) {
       isClaimed: hasOwner,
       claimedByYou: alert.claimedByYou === true,
       target: alert.affectedAsset,
+      sourceIp: alert.sourceIp ?? null,
+      observables: alert.observables ?? [],
       time: new Date(alert.detectionTime).toLocaleTimeString(),
       detectionTime: alert.detectionTime,
       closedTime: closedTimeValue,
@@ -165,6 +167,8 @@ export default function useAlerts(query, now) {
           event: alert.type,
           severity: alert.severity,
           affectedAsset: alert.target,
+          sourceIp: alert.sourceIp ?? null,
+          observables: alert.observables ?? [],
           detectionTime: new Date().toISOString(),
         }),
       })

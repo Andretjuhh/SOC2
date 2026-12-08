@@ -11,8 +11,13 @@ export function filterAlerts(alerts, query, severityFilter, now = Date.now()) {
   return alerts
     .filter((alert) => {
       const matchesSeverity = severityFilter === 'All events' || alert.severity === severityFilter
+      const observableValues = (alert.observables ?? [])
+        .map((observable) => typeof observable === 'string' ? observable : observable.value ?? '')
+        .join(' ')
       const matchesQuery = !normalizedQuery
-        || `${alert.type} ${alert.target} ${alert.severity}`.toLowerCase().includes(normalizedQuery)
+        || `${alert.type} ${alert.target} ${alert.sourceIp ?? ''} ${observableValues} ${alert.severity}`
+          .toLowerCase()
+          .includes(normalizedQuery)
 
       return matchesSeverity && matchesQuery
     })

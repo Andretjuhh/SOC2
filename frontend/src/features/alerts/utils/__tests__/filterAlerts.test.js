@@ -53,6 +53,16 @@ test('applies filters before ordering overdue alerts', () => {
   )
 })
 
+test('searches alert source IPs and observable values', () => {
+  const alerts = [
+    { ...alert(1, null), sourceIp: '198.51.100.10' },
+    { ...alert(2, null), observables: [{ value: 'ioc.example' }] },
+  ]
+
+  assert.deepEqual(filterAlerts(alerts, '198.51.100.10', 'All events', now).map(({ id }) => id), [1])
+  assert.deepEqual(filterAlerts(alerts, 'ioc.example', 'All events', now).map(({ id }) => id), [2])
+})
+
 test('updates alert ordering when live time crosses an SLA deadline', () => {
   const deadline = now + 60_000
   const highAlert = alert(1, new Date(deadline).toISOString())

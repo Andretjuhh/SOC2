@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Icon from '../layouts/Icon.jsx'
 import SessionContext from '../features/auth/SessionContext'
 import useAlertData from '../features/alerts/state/useAlertData'
@@ -9,6 +10,16 @@ import { Laadfout } from '../components/StatusMelding'
 const chartPoints = '0,118 40,108 80,112 120,78 160,88 200,62 240,74 280,44 320,56 360,30 400,48 440,37 480,55 520,23 560,39 600,15'
 const priorities = ['Critical', 'High', 'Medium', 'Low']
 const statuses = ['New', 'Closed']
+const threatIntelLabels = {
+  Pending: 'Threat Intel: Checking',
+  Malicious: 'Threat Intel: Threat detected',
+  TimedOut: 'Threat Intel: Timed out',
+  RateLimited: 'Threat Intel: Rate limited',
+  Failed: 'Threat Intel: Check failed',
+  Skipped: 'Threat Intel: Skipped',
+  Complete: 'Threat Intel: Check complete',
+  NotChecked: 'Threat Intel: Not checked',
+}
 
 function enumLabel(value, labels) {
   if (typeof value === 'number') {
@@ -27,6 +38,7 @@ function getDateBounds(days) {
 }
 
 function AlertsPage({ query, onQueryChange }) {
+  const navigate = useNavigate()
   const gebruiker = useContext(SessionContext)
   const magClaimen = gebruiker?.rechten?.includes('alerts.claimen')
     && gebruiker?.rechten?.includes('tickets.schrijven')
@@ -42,6 +54,8 @@ function AlertsPage({ query, onQueryChange }) {
   const [priorityFilter, setPriorityFilter] = useState('All events')
   const [statusFilter, setStatusFilter] = useState('All statuses')
   const [dateRange, setDateRange] = useState('')
+  const [customDateFrom, setCustomDateFrom] = useState('')
+  const [customDateTo, setCustomDateTo] = useState('')
   const [sortOrder, setSortOrder] = useState('newest')
   const [customerFilter, setCustomerFilter] = useState([])
   const [customers, setCustomers] = useState([])
@@ -51,6 +65,13 @@ function AlertsPage({ query, onQueryChange }) {
   const [laadPoging, setLaadPoging] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
+  const [realtimeConnected, setRealtimeConnected] = useState(true)
+  const dateRangeError = dateRange === 'custom'
+    && customDateFrom
+    && customDateTo
+    && customDateFrom > customDateTo
+    ? 'The end date cannot be before the start date.'
+    : ''
 
   function handleTicketAangemaakt() {
     claimAlert(alertVoorTicket.id)
@@ -63,6 +84,11 @@ function AlertsPage({ query, onQueryChange }) {
     let requestController
 
     async function loadAlerts() {
+      if (dateRangeError) {
+        setIsLoading(false)
+        return
+      }
+
       requestController?.abort()
 
       const controller = new AbortController()
@@ -72,7 +98,10 @@ function AlertsPage({ query, onQueryChange }) {
       if (statusFilter !== 'All statuses') params.set('status', statusFilter)
       if (customerFilter.length > 0) params.set('customerIds', customerFilter.join(','))
       if (query.trim()) params.set('search', query.trim())
-      if (dateRange) {
+      if (dateRange === 'custom') {
+        if (customDateFrom) params.set('from', customDateFrom)
+        if (customDateTo) params.set('to', customDateTo)
+      } else if (dateRange) {
         const bounds = getDateBounds(Number(dateRange))
         params.set('from', bounds.from)
         params.set('to', bounds.to)
@@ -129,13 +158,25 @@ function AlertsPage({ query, onQueryChange }) {
 
     loadAlerts()
     const pollingId = window.setInterval(loadAlerts, 10_000)
+    const updates = new EventSource('/api/alerts/updates')
+    updates.onopen = () => setRealtimeConnected(true)
+    updates.onerror = () => setRealtimeConnected(false)
+    updates.onmessage = (event) => {
+      try {
+        const update = JSON.parse(event.data)
+        if (update.alertId) loadAlerts()
+      } catch {
+        setError('De realtime alertupdate bevatte ongeldige gegevens.')
+      }
+    }
 
     return () => {
       active = false
       window.clearInterval(pollingId)
+      updates.close()
       requestController?.abort()
     }
-  }, [priorityFilter, statusFilter, dateRange, sortOrder, customerFilter, query, page, laadPoging])
+  }, [priorityFilter, statusFilter, dateRange, customDateFrom, customDateTo, dateRangeError, sortOrder, customerFilter, query, page, laadPoging])
 
   const filteredAlerts = alerts
 
@@ -150,6 +191,8 @@ function AlertsPage({ query, onQueryChange }) {
     setPriorityFilter('All events')
     setStatusFilter('All statuses')
     setDateRange('')
+    setCustomDateFrom('')
+    setCustomDateTo('')
     setSortOrder('newest')
     setCustomerFilter([])
     setPage(1)
@@ -162,13 +205,61 @@ function AlertsPage({ query, onQueryChange }) {
 
   return (
     <section id="activity">
-      <select className="date-range" aria-label="Filter by date" value={dateRange} onChange={(event) => { setDateRange(event.target.value); setPage(1) }}>
-        <option value="">All dates</option>
-        <option value="1">Today (UTC)</option>
-        <option value="2">Last 2 days (UTC)</option>
-        <option value="7">Last 7 days (UTC)</option>
-        <option value="30">Last 30 days (UTC)</option>
-      </select>
+      <div className="date-range-controls" aria-label="Filter by date">
+        <select
+          className="date-range"
+          aria-label="Date range"
+          value={dateRange}
+          onChange={(event) => {
+            const nextRange = event.target.value
+            setDateRange(nextRange)
+            setError('')
+            if (nextRange !== 'custom') {
+              setCustomDateFrom('')
+              setCustomDateTo('')
+            }
+            setPage(1)
+          }}
+        >
+          <option value="">All dates</option>
+          <option value="1">Today (UTC)</option>
+          <option value="2">Last 2 days (UTC)</option>
+          <option value="7">Last 7 days (UTC)</option>
+          <option value="30">Last 30 days (UTC)</option>
+          <option value="custom">Custom range</option>
+        </select>
+        {dateRange === 'custom' && (
+          <>
+            <label className="date-range-field">
+              <span>From (UTC)</span>
+              <input
+                className="date-range-input"
+                type="date"
+                value={customDateFrom}
+                onChange={(event) => {
+                  setCustomDateFrom(event.target.value)
+                  setError('')
+                  setPage(1)
+                }}
+              />
+            </label>
+            <label className="date-range-field">
+              <span>To (UTC)</span>
+              <input
+                className="date-range-input"
+                type="date"
+                value={customDateTo}
+                onChange={(event) => {
+                  setCustomDateTo(event.target.value)
+                  setError('')
+                  setPage(1)
+                }}
+              />
+            </label>
+          </>
+        )}
+      </div>
+      {dateRangeError && <p className="date-range-error" role="alert">{dateRangeError}</p>}
 
       <section className="metric-grid" aria-label="Security metrics">
         <article className="metric-card">
@@ -243,6 +334,11 @@ function AlertsPage({ query, onQueryChange }) {
       </section>
 
       <section className="panel alerts-panel" id="alerts">
+        {!realtimeConnected && (
+          <p className="realtime-status" role="status" aria-live="polite">
+            Realtime connection lost. Alerts are being refreshed every 10 seconds while it reconnects.
+          </p>
+        )}
         {claimNotice && <p role="status" aria-live="polite">{claimNotice}</p>}
         <div className="alerts-heading">
           <div><div className="alerts-title"><h2>All alerts</h2><span className="alert-count">{totalCount}</span></div><p>View alerts from every customer. Tickets can only be created for your customer.</p></div>
@@ -257,7 +353,7 @@ function AlertsPage({ query, onQueryChange }) {
                 setPage(1)
                 onQueryChange(event.target.value)
               }}
-              placeholder="Search alerts by content, asset, or customer"
+              placeholder="Search alerts by title, IP, asset, or customer"
             />
           </label>
           {['All events', ...priorities].map((filter) => (
@@ -310,16 +406,9 @@ function AlertsPage({ query, onQueryChange }) {
               ))}
             </div>
           )}
-          <label className="filter-control">
-            <span>Sort</span>
-            <select className="filter-select" value={sortOrder} onChange={(event) => { setSortOrder(event.target.value); setPage(1) }}>
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-            </select>
-          </label>
           <button
             className="reset-filters"
-            disabled={priorityFilter === 'All events' && statusFilter === 'All statuses' && !dateRange && sortOrder === 'newest' && customerFilter.length === 0 && !query.trim()}
+            disabled={priorityFilter === 'All events' && statusFilter === 'All statuses' && !dateRange && !customDateFrom && !customDateTo && sortOrder === 'newest' && customerFilter.length === 0 && !query.trim()}
             onClick={resetFilters}
             type="button"
           >
@@ -338,10 +427,31 @@ function AlertsPage({ query, onQueryChange }) {
                 const priority = enumLabel(alert.priority, priorities)
                 const status = enumLabel(alert.status, statuses)
                 const claim = claimAlerts.find((item) => String(item.id) === String(alert.id))
+                const threatIntelStatus = alert.hasThreatIntel
+                  ? alert.threatIntelStatus
+                  : alert.sourceIp ? 'NotChecked' : null
 
                 return (
                   <tr key={alert.id}>
-                    <td><span className={`event-marker ${priority.toLowerCase()}`} /><strong>{alert.title}</strong></td>
+                    <td>
+                      <span className={`event-marker ${priority.toLowerCase()}`} />
+                      <button
+                        className="alert-detail-link"
+                        type="button"
+                        onClick={() => navigate(`/alerts/${alert.id}`)}
+                      >
+                        {alert.title}
+                      </button>
+                      {threatIntelStatus && (
+                        <span
+                          className={`threat-intel-indicator status-${threatIntelStatus.toLowerCase()}`}
+                          title="Open alert for Threat Intel details"
+                        >
+                          <Icon name="shield" size={14} />
+                          {threatIntelLabels[threatIntelStatus] || 'Threat Intel: Status unavailable'}
+                        </span>
+                      )}
+                    </td>
                     <td className="muted-cell">{alert.source}</td>
                     <td><span className={`severity-badge ${priority.toLowerCase()}`}><i className={`severity-dot ${priority.toLowerCase()}-dot`} />{priority}</span></td>
                     <td className="asset-cell">{alert.customerName}</td>

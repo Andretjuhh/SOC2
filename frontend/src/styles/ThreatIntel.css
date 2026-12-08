@@ -1,0 +1,153 @@
+.alert-detail {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+
+.alert-detail-back {
+  width: fit-content;
+}
+
+.alert-detail-heading,
+.threat-intel-heading,
+.threat-observable-title {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.alert-detail-heading h1,
+.threat-intel-heading h2 {
+  margin: 0;
+}
+
+.alert-detail-eyebrow {
+  margin: 0 0 .4rem;
+  opacity: .7;
+}
+
+.threat-intel-widget,
+.threat-observable {
+  border: 1px solid var(--border-color, #d7dce5);
+  border-radius: .75rem;
+  padding: 1rem;
+}
+
+.threat-intel-widget {
+  display: grid;
+  gap: 1rem;
+}
+
+.threat-intel-heading p {
+  margin: .35rem 0 0;
+  opacity: .7;
+}
+
+.threat-intel-heading button {
+  cursor: pointer;
+  padding: .6rem .9rem;
+}
+
+.threat-observable-list {
+  display: grid;
+  gap: .75rem;
+}
+
+.threat-observable-title {
+  flex-wrap: wrap;
+}
+
+.threat-observable dl {
+  display: grid;
+  gap: .5rem 1rem;
+  grid-template-columns: minmax(8rem, .35fr) 1fr;
+  margin-bottom: 0;
+}
+
+.threat-observable dt {
+  font-weight: 600;
+}
+
+.threat-observable dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.threat-verdict,
+.threat-intel-indicator {
+  align-items: center;
+  display: inline-flex;
+  gap: .25rem;
+}
+
+.threat-verdict-malicious {
+  color: #b42318;
+}
+
+.threat-verdict-safe {
+  color: #067647;
+}
+
+.threat-verdict-timedout,
+.threat-verdict-ratelimited,
+.threat-verdict-failed {
+  color: #b54708;
+}
+
+.alert-detail-link {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-align: left;
+  text-decoration: underline;
+}
+
+.threat-intel-indicator {
+  border: 1px solid #475467;
+  border-radius: 999px;
+  color: #d0d5dd;
+  background: #1d2939;
+  font-size: .7rem;
+  margin-left: .5rem;
+  padding: .15rem .45rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.threat-intel-indicator.status-malicious {
+  border-color: #b42318;
+  color: #fecdca;
+  background: #7a271a;
+}
+
+.threat-intel-indicator.status-failed,
+.threat-intel-indicator.status-timedout,
+.threat-intel-indicator.status-ratelimited {
+  border-color: #b54708;
+  color: #fedf89;
+  background: #7a2e0e;
+}
+
+.threat-intel-indicator.status-pending {
+  border-color: #175cd3;
+  color: #b2ddff;
+  background: #1849a9;
+}
+
+.threat-intel-notice {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .alert-detail {
+    padding: .75rem;
+  }
+
+  .threat-observable dl {
+    grid-template-columns: 1fr;
+  }
+}
