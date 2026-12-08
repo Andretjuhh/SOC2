@@ -2,6 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { filterAlerts } from '../utils/filterAlerts'
 import { getAlertMetrics } from '../utils/getAlertMetrics'
+import { startAlertPolling } from './alertPolling'
+
+function foutmelding(response, tekst) {
+  if (response.status === 401) return 'Je bent niet ingelogd. Log opnieuw in.'
+  if (response.status === 403) return 'Je hebt geen rechten voor deze actie.'
+  return `${tekst} (${response.status}).`
+}
 
 async function fetchAlerts(url, signal) {
   const requestConfig = { signal }
@@ -10,9 +17,7 @@ async function fetchAlerts(url, signal) {
   const requestWasSuccessful = response.ok
 
   if (requestWasSuccessful === false) {
-    const statusCode = response.status
-    const errorMessage = `Request to ${url} failed (${statusCode}).`
-    throw new Error(errorMessage)
+    throw new Error(foutmelding(response, 'Alerts laden is mislukt'))
   }
 
   const data = await response.json()
@@ -47,24 +52,34 @@ function mapAlertData(data) {
       closedTimeValue = new Date(alert.closedTime).toLocaleString()
     }
 
+    const firstResponseTime = alert.firstResponseTime ?? null
+    const applicableSlaDeadline = alert.applicableSlaDeadline
+      ?? (firstResponseTime === null ? alert.responseSlaDeadline : alert.resolutionSlaDeadline)
+
     return {
       id: alert.alertId ?? alert.alertID,
       type: alertType,
       severity: alert.severity,
-      status: alert.status ?? (hasClosedTime ? 'Closed' : 'New'),
+      status: alert.status ?? (hasClosedTime ? 'Closed' : hasOwner ? 'InProgress' : 'Open'),
       owner: ownerName,
       isClaimed: hasOwner,
       claimedByYou: alert.claimedByYou === true,
       target: alert.affectedAsset,
       time: new Date(alert.detectionTime).toLocaleTimeString(),
+      detectionTime: alert.detectionTime,
       closedTime: closedTimeValue,
+      firstResponseTime,
+      responseSlaDeadline: alert.responseSlaDeadline ?? null,
+      resolutionSlaDeadline: alert.resolutionSlaDeadline ?? null,
+      applicableSlaDeadline,
+      slaStage: firstResponseTime === null ? 'Respond by' : 'Resolve by',
     }
   })
 
   return mappedAlerts
 }
 
-export default function useAlerts(query) {
+export default function useAlerts(query, now) {
   const [severityFilter, setSeverityFilter] = useState('All events')
   const [alerts, setAlerts] = useState([])
   const [testTemplates, setTestTemplates] = useState([])
@@ -72,6 +87,7 @@ export default function useAlerts(query) {
   const [error, setError] = useState('')
   const [claimNotice, setClaimNotice] = useState('')
   const [claimingAlertId, setClaimingAlertId] = useState(null)
+  const [deletingAlerts, setDeletingAlerts] = useState(false)
 
   const refreshAlerts = useCallback(async (signal) => {
     try {
@@ -125,9 +141,17 @@ export default function useAlerts(query) {
     }
   }, [refreshAlerts])
 
+  useEffect(() => {
+    if (loading) {
+      return undefined
+    }
+
+    return startAlertPolling(refreshAlerts)
+  }, [loading, refreshAlerts])
+
   const filteredEvents = useMemo(
-    () => filterAlerts(alerts, query, severityFilter),
-    [alerts, query, severityFilter],
+    () => filterAlerts(alerts, query, severityFilter, now),
+    [alerts, query, severityFilter, now],
   )
 
   const metrics = useMemo(() => getAlertMetrics(alerts), [alerts])
@@ -146,7 +170,7 @@ export default function useAlerts(query) {
       })
 
       if (response.ok === false) {
-        throw new Error(`Creating alert failed (${response.status}).`)
+        throw new Error(foutmelding(response, 'Alert aanmaken is mislukt'))
       }
 
       const createdAlert = await response.json()
@@ -156,6 +180,26 @@ export default function useAlerts(query) {
       setError('')
     } catch (requestError) {
       setError(requestError.message)
+    }
+  }, [])
+
+  const deleteAllAlerts = useCallback(async () => {
+    setDeletingAlerts(true)
+    setError('')
+
+    try {
+      const response = await fetch('/api/alerts', { method: 'DELETE' })
+      if (!response.ok) {
+        throw new Error(foutmelding(response, 'Alerts verwijderen is mislukt'))
+      }
+
+      setAlerts([])
+      return true
+    } catch (requestError) {
+      setError(requestError.message)
+      return false
+    } finally {
+      setDeletingAlerts(false)
     }
   }, [])
 
@@ -174,7 +218,7 @@ export default function useAlerts(query) {
       }
 
       if (response.ok === false) {
-        throw new Error(`Claiming alert failed (${response.status}).`)
+        throw new Error(foutmelding(response, 'Alert claimen is mislukt'))
       }
 
       const claimedAlert = await response.json()
@@ -198,6 +242,8 @@ export default function useAlerts(query) {
     severityFilter,
     setSeverityFilter,
     metrics,
+    deletingAlerts,
+    deleteAllAlerts,
     addAlert,
     claimAlert,
     refreshAlerts,

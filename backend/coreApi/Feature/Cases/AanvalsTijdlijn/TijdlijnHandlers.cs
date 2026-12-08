@@ -31,7 +31,7 @@ public static class TijdlijnHandlers
         });
         await db.SaveChangesAsync(ct);
 
-        return Results.Ok(await CaseResponse.LaadAsync(db, zaak.CaseID, gebruiker.KlantID, ct));
+        return Results.Ok(await CaseResponse.LaadAsync(db, zaak.CaseID, zaak.KlantID, ct));
     }
 
     // DELETE /api/cases/{id}/tijdlijn/{itemId}: om een verkeerd ingevoerde gebeurtenis te corrigeren
@@ -50,7 +50,7 @@ public static class TijdlijnHandlers
         db.CaseTijdlijn.Remove(item);
         await db.SaveChangesAsync(ct);
 
-        return Results.Ok(await CaseResponse.LaadAsync(db, zaak!.CaseID, gebruiker!.KlantID, ct));
+        return Results.Ok(await CaseResponse.LaadAsync(db, zaak!.CaseID, zaak.KlantID, ct));
     }
 
     // Gedeelde controles: ingelogd, schrijfrecht, case van de eigen klant en nog niet afgesloten
@@ -63,7 +63,7 @@ public static class TijdlijnHandlers
         if (!TicketToegang.MagSchrijven(gebruiker))
             return (Results.Problem(statusCode: 403, title: "Je hebt geen rechten om de tijdlijn te bewerken."), null, null);
 
-        var zaak = await db.Cases.SingleOrDefaultAsync(x => x.CaseID == id && x.KlantID == gebruiker.KlantID, ct);
+        var zaak = await db.Cases.SingleOrDefaultAsync(x => x.CaseID == id && (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID), ct);
         if (zaak is null)
             return (CaseResponse.NietGevonden(), null, null);
         if (zaak.Status == CaseStatus.Afgesloten)

@@ -21,8 +21,10 @@ public static class AlertEndpoints
             .Produces<AlertListItemResponse>().ProducesProblem(409).Produces(401).Produces(403).Produces(404);
 
         group.MapGet("", ListAlertsHandler.Handle).WithName("ListAlerts")
-            .WithSummary("List alerts for the current customer's account")
-            .Produces<IReadOnlyList<AlertListItemResponse>>().Produces(401).Produces(403);
+            .WithSummary("List active alerts for the current customer's account")
+            .WithDescription("Returns open and in-progress alerts, ordered by severity and applicable SLA deadline. " +
+                             "Optionally filter with status=Open or status=InProgress. Closed alerts are excluded.")
+            .Produces<IReadOnlyList<AlertListItemResponse>>().Produces(400).Produces(401).Produces(403);
 
         group.MapGet("/filtered", FilterAlertsHandler.Handle).WithName("FilterAlerts")
             .WithSummary("Filter and search alerts across all customers; ticket creation remains limited to the user's customer")

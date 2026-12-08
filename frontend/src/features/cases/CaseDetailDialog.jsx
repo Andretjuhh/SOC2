@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import SessionContext from '../auth/SessionContext'
+import { useEffect, useState, useContext } from 'react'
 
 import { fetchCase, updateCase } from './api/casesApi'
 import AanvalsTijdlijn from './AanvalsTijdlijn'
@@ -38,6 +39,8 @@ function Gegeven({ label, children }) {
 }
 
 function CaseDetailDialog({ caseId, onClose, onGewijzigd, onOpenTicket, ververs = 0, ingebed = false }) {
+  const gebruiker = useContext(SessionContext)
+  const magSchrijven = gebruiker?.rechten?.includes('tickets.schrijven')
   const { zaak, setZaak, fout: laadFout, herlaad } = useCase(caseId, ververs)
   const [aanpassingen, setAanpassingen] = useState({})
   const [bezig, setBezig] = useState(false)
@@ -142,16 +145,16 @@ function CaseDetailDialog({ caseId, onClose, onGewijzigd, onOpenTicket, ververs 
             {/* Wat de aanvaller deed en wanneer; los van de historie (wat analisten deden) */}
             <AanvalsTijdlijn
               zaak={zaak}
-              afgesloten={afgesloten}
+              afgesloten={afgesloten || !magSchrijven}
               onBijgewerkt={(bijgewerkt) => { setZaak(bijgewerkt); onGewijzigd() }}
             />
 
-            {afgesloten ? (
+            {afgesloten || !magSchrijven ? (
               <section className={styles.sectie}>
                 <h3>Onderzoeksdossier</h3>
                 <h4 className={styles.subkop}>Root cause</h4>
                 <p className={styles.tekst}>{zaak.rootCause ?? '—'}</p>
-                <p className={styles.leeg}>Deze case is afgesloten en kan niet meer worden bewerkt.</p>
+                <p className={styles.leeg}>{afgesloten ? 'Deze case is afgesloten en kan niet meer worden bewerkt.' : 'Alleen bekijken: je hebt geen rechten om cases te wijzigen.'}</p>
               </section>
             ) : (
               <form className={`${styles.sectie} ${styles.formulier}`} onSubmit={opslaan}>

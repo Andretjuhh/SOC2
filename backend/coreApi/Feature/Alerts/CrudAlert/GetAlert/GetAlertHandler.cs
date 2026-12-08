@@ -18,8 +18,8 @@ public static class GetAlertHandler
             return Results.Forbid();
 
         var alert = await db.Alerts.AsNoTracking()
-            .SingleOrDefaultAsync(alert => alert.AlertID == id &&
-                (RechtenMatrix.IsBeheerder(gebruiker) || alert.KlantID == gebruiker.KlantID), cancellationToken);
+            .Include(item => item.AssignedUser)
+            .SingleOrDefaultAsync(x => x.AlertID == id && (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID), cancellationToken);
 
         return alert is null
             ? Results.NotFound()

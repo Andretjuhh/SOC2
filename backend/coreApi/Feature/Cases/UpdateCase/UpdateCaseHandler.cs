@@ -19,7 +19,7 @@ public static class UpdateCaseHandler
             return Results.Problem(statusCode: 403, title: "Je hebt geen rechten om cases te bewerken.");
 
         // 2. Case ophalen (alleen van de eigen klant)
-        var zaak = await db.Cases.SingleOrDefaultAsync(x => x.CaseID == id && x.KlantID == gebruiker.KlantID, ct);
+        var zaak = await db.Cases.SingleOrDefaultAsync(x => x.CaseID == id && (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID), ct);
         if (zaak is null)
             return CaseResponse.NietGevonden();
 
@@ -61,7 +61,7 @@ public static class UpdateCaseHandler
             return CaseResponse.ConflictMelding();
         }
 
-        return Results.Ok(await CaseResponse.LaadAsync(db, zaak.CaseID, gebruiker.KlantID, ct));
+        return Results.Ok(await CaseResponse.LaadAsync(db, zaak.CaseID, zaak.KlantID, ct));
     }
 
     private static string? LeegNaarNull(string waarde) =>

@@ -7,6 +7,8 @@ public static class RechtenMatrix
     public const string Analist = "SOC-analist";
     public const string Beheerder = "Beheerder";
 
+    public static readonly string[] Standaardrollen = [GeenToegang, Klant, Analist, Beheerder];
+
     public const string DashboardLezen = "dashboard.lezen";
     public const string AlertsLezen = "alerts.lezen";
     public const string AlertsSchrijven = "alerts.schrijven";

@@ -7,7 +7,9 @@ using CoreApi.Features.Gebruikers.SetupMfa;
 using CoreApi.Features.Gebruikers.CreateGebruiker;
 using CoreApi.Features.Gebruikers.Beheer;
 using CoreApi.Features.Klant.CreateKlant;
+using CoreApi.Features.Mail;
 using CoreApi.Features.Alerts;
+using CoreApi.Features.Alerts.CrudAlert.DeleteAlerts;
 using CoreApi.Features.Cases;
 using CoreApi.Features.Tickets;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +24,8 @@ builder.Services.AddDbContext<SOC2DBContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddSOC2Identity(builder.Environment.IsDevelopment());
 builder.Services.AddScoped<AccountSeeder>();
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+builder.Services.AddScoped<IMailService, SmtpMailService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<MfaChallengeStore>();
 builder.Services.AddAuthorization();
@@ -73,6 +77,12 @@ if (app.Environment.IsDevelopment())
     app.MapGroup("/api/gebruikers").WithTags("Gebruikers").MapSetupMfaEndpoint()
         .RequireRateLimiting("login");
     app.MapGroup("/api/klanten").WithTags("Klanten").MapCreateKlantEndpoint();
+    app.MapDelete("/api/alerts", DeleteAlertsHandler.Handle)
+        .RequireAuthorization()
+        .WithName("DeleteAllAlertsForDevelopment")
+        .WithTags("Alerts")
+        .WithSummary("Delete all alerts from the development database")
+        .Produces<int>(200);
 }
 
 app.UseRateLimiter();

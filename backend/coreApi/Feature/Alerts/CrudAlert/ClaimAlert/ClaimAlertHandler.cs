@@ -10,30 +10,66 @@ public static class ClaimAlertHandler
 {
     public static async Task<IResult> Handle(int id, ClaimsPrincipal principal, SOC2DBContext db, CancellationToken cancellationToken)
     {
+        // 1. Get the logged-in user and organization.
         var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
         if (user is null || !AlertToegang.MagClaimen(user))
             return Results.Forbid();
 
-        var affectedRows = await db.Alerts
-            .Where(alert =>
-                alert.AlertID == id &&
-                (RechtenMatrix.IsBeheerder(user) || alert.KlantID == user.KlantID) &&
-                alert.AssignedUserId == null)
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(alert => alert.AssignedUserId, user.Id),
-                cancellationToken);
+        var customerId = RechtenMatrix.IsBeheerder(user) ? (Guid?)null : user.KlantID;
 
-        var alert = await db.Alerts.AsNoTracking()
-            .Include(item => item.AssignedUser)
-            .SingleOrDefaultAsync(
-                item => item.AlertID == id && (RechtenMatrix.IsBeheerder(user) || item.KlantID == user.KlantID),
-                cancellationToken);
+        // 2. Try to claim the alert in the database.
+        var affectedRows = await ClaimAlert(id, customerId, user.Id, db, cancellationToken);
 
+        // 3. Load the current alert state.
+        var alert = await GetAlert(id, customerId, db, cancellationToken);
         if (alert is null)
             return Results.NotFound();
 
-        if (affectedRows == 1 || alert.AssignedUserId == user.Id)
-            return Results.Ok(AlertListItemResponse.From(alert, user.Id));
+        // 4. Return success or report a claim conflict.
+        return CreateClaimResult(alert, affectedRows, user.Id);
+    }
+
+    private static async Task<int> ClaimAlert(
+        int alertId,
+        Guid? customerId,
+        Guid userId,
+        SOC2DBContext db,
+        CancellationToken cancellationToken)
+    {
+        var firstResponseTime = DateTime.UtcNow;
+
+        return await db.Alerts
+            .Where(alert =>
+                alert.AlertID == alertId &&
+                (customerId == null || alert.KlantID == customerId) &&
+                alert.AssignedUserId == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(alert => alert.AssignedUserId, userId)
+                    .SetProperty(alert => alert.FirstResponseTime, firstResponseTime),
+                cancellationToken);
+    }
+
+    private static async Task<Alert?> GetAlert(
+        int alertId,
+        Guid? customerId,
+        SOC2DBContext db,
+        CancellationToken cancellationToken)
+    {
+        return await db.Alerts.AsNoTracking()
+            .Include(item => item.AssignedUser)
+            .SingleOrDefaultAsync(
+                item => item.AlertID == alertId && (customerId == null || item.KlantID == customerId),
+                cancellationToken);
+    }
+
+    private static IResult CreateClaimResult(
+        Alert alert,
+        int affectedRows,
+        Guid userId)
+    {
+        if (affectedRows == 1 || alert.AssignedUserId == userId)
+            return Results.Ok(AlertListItemResponse.From(alert, userId));
 
         var owner = alert.AssignedUser?.Naam;
         if (string.IsNullOrWhiteSpace(owner))

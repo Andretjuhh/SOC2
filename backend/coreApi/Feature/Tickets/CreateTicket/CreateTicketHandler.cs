@@ -33,7 +33,7 @@ public static class CreateTicketHandler
         if (request.AlertID is not null)
         {
             var alertBestaat = await db.Alerts
-                .AnyAsync(x => x.AlertID == request.AlertID && x.KlantID == gebruiker.KlantID, ct);
+                .AnyAsync(x => x.AlertID == request.AlertID && x.KlantID == klantId, ct);
             if (!alertBestaat)
                 return Results.NotFound(new { melding = "Alert niet gevonden." });
 

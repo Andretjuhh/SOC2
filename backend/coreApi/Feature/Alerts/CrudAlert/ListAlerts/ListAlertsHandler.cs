@@ -9,6 +9,7 @@ namespace CoreApi.Features.Alerts.ListAlerts;
 public static class ListAlertsHandler
 {
     public static async Task<IResult> Handle(
+        AlertStatus? status,
         ClaimsPrincipal principal,
         SOC2DBContext db,
         CancellationToken cancellationToken)
@@ -17,10 +18,30 @@ public static class ListAlertsHandler
         if (user is null || !AlertToegang.MagLezen(user))
             return Results.Forbid();
 
-        var alerts = await db.Alerts.AsNoTracking()
+        var query = db.Alerts.AsNoTracking()
             .Include(alert => alert.AssignedUser)
-            .Where(alert => RechtenMatrix.IsBeheerder(user) || alert.KlantID == user.KlantID)
-            .OrderByDescending(alert => alert.DetectionTime)
+            .Where(alert => (RechtenMatrix.IsBeheerder(user) || alert.KlantID == user.KlantID))
+            .Where(alert => alert.ClosedTime == null);
+
+        query = status switch
+        {
+            AlertStatus.Open => query.Where(alert => alert.AssignedUserId == null),
+            AlertStatus.InProgress => query.Where(alert => alert.AssignedUserId != null),
+            _ => query
+        };
+
+        var alerts = await query
+            .OrderBy(alert =>
+                alert.Severity == "Critical" ? 1 :
+                alert.Severity == "High" ? 2 :
+                alert.Severity == "Medium" ? 3 :
+                alert.Severity == "Low" ? 4 : 5)
+            .ThenBy(alert => alert.FirstResponseTime == null
+                ? alert.ResponseSlaDeadline == null
+                : alert.ResolutionSlaDeadline == null)
+            .ThenBy(alert => alert.FirstResponseTime == null
+                ? alert.ResponseSlaDeadline
+                : alert.ResolutionSlaDeadline)
             .ToListAsync(cancellationToken);
 
         return Results.Ok(alerts.Select(alert => AlertListItemResponse.From(alert, user.Id)).ToList());

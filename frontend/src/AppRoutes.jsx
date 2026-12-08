@@ -12,6 +12,10 @@ import TicketPage from './pages/TicketPage'
 import GebruikersPage from './pages/GebruikersPage'
 import AppLayout from './layouts/AppLayout'
 import RequireLogin from './layouts/RequireLogin'
+import RequireRecht from './layouts/RequireRecht'
+import UserManagementPage from './pages/UserManagementPage'
+import UserRegistrationPage from './pages/UserRegistrationPage'
+import UserEditPage from './pages/UserEditPage'
 
 import AlertsProvider from './features/alerts/state/AlertsProvider'
 import PaginaFoutGrens from './components/PaginaFoutGrens'
@@ -26,15 +30,24 @@ function AppRoutes({ query, onQueryChange }) {
       {import.meta.env.DEV && <Route path="/mfa-setup" element={<MfaSetupPage />} />}
 
       <Route element={<RequireLogin />}>
-        <Route element={<AlertsProvider query={query}><Outlet /></AlertsProvider>}>
+        <Route element={<AlertsProvider query={query} onQueryChange={onQueryChange}><Outlet /></AlertsProvider>}>
           <Route element={<AppLayout query={query} onQueryChange={onQueryChange}><PaginaFoutGrens><Outlet /></PaginaFoutGrens></AppLayout>}>
             <Route path="/overview" element={<OverviewPage />} />
-            <Route path="/alerts" element={<AlertsPage query={query} onQueryChange={onQueryChange} />} />
+            <Route element={<RequireRecht recht="alerts.lezen" />}>
+              <Route path="/alerts" element={<AlertsPage query={query} onQueryChange={onQueryChange} />} />
+            </Route>
             <Route path="/activity" element={<ActivityPage />} />
             <Route path="/assets" element={<AssetsPage />} />
-            <Route path="/tickets" element={<TicketPage />} />
-            <Route path="/gebruikers" element={<GebruikersPage />} />
-            <Route path="/cases" element={<CasesPage />} />
+            <Route element={<RequireRecht recht="tickets.lezen" />}>
+              <Route path="/tickets" element={<TicketPage />} />
+              <Route path="/cases" element={<CasesPage />} />
+            </Route>
+            <Route element={<RequireRecht beheerder />}>
+              <Route path="/gebruikers" element={<GebruikersPage />} />
+              <Route path="/usermanagement" element={<UserManagementPage />} />
+              <Route path="/usermanagement/register" element={<UserRegistrationPage />} />
+              <Route path="/usermanagement/:id/edit" element={<UserEditPage />} />
+            </Route>
             {/* Onbekende URL binnen de app */}
             <Route path="*" element={<NietGevonden />} />
           </Route>

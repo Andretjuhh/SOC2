@@ -148,6 +148,13 @@ Open de URL die Vite toont, gevolgd door `/login`, meestal `http://localhost:517
 Het inlogformulier heeft geen eigen CSS. De bestaande globale stijlen blijven gelden.
 Vite stuurt `/api`-verzoeken door naar `http://localhost:5294`.
 Gebruik je een andere backendpoort, wijzig dan de proxy in `frontend/vite.config.js` en herstart Vite.
+De alertlijst en de daarvan afgeleide tellingen worden elke 10 seconden vernieuwd.
+Na een mislukte aanvraag wordt opnieuw geprobeerd; bij netwerkherstel of terugkeer naar het tabblad volgt direct een nieuwe poging.
+Op de overviewpagina kan de alertgenerator de simulatieklok versnellen; op de hoogste stand gaan
+24 gesimuleerde uren voorbij in 10 echte seconden. De klok versnelt de SLA-countdowns in de interface;
+detectie- en reactietijdstempels in de database blijven echte tijden. De knop **Delete all alerts**
+verwijdert zonder extra bevestiging alle alerts uit de ontwikkeldatabase. Deze onbeschermde verwijderroute
+wordt uitsluitend in Development geregistreerd.
 
 ## Huidige inlogflow (US-01)
 
@@ -204,3 +211,16 @@ dotnet test backend\coreApi.Tests\coreApi.Tests.csproj --filter "FullyQualifiedN
 ```
 
 Test handmatig ook een geldig account, een fout wachtwoord, een inactief account en een onbereikbare backend.
+
+BACKEND STARTEN
+dotnet run --project backend/coreApi
+
+## Mailpit
+Om lokaal testmails te versturen en ontvangen is Mailkit aan dit project toegevoegd.
+Deze wordt automatisch gedownload bij het uitvoeren van dotnet run, indien dit niet het geval is kan je dotnet restore uitvoeren in de terminal.
+
+De lokale SMTP server werkt in een docker container, deze maak je aan met:
+```docker run -d --name mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 docker.io/axllent/mailpit```
+
+Deze kan je vervolgens in je browser benaderen met:
+```http://localhost:8025/```

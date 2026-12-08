@@ -18,4 +18,6 @@ public class Klant
 
     public ICollection<Alert> Alerts { get; set; } = new List<Alert>();
 
+    public SlaPolicy? SlaPolicy { get; set; }
+
 }
