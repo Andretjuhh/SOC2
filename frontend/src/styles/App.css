@@ -1625,3 +1625,10 @@
   width: auto;
   height: auto;
 }
+
+/* US-05: keuze van extra klanten voor een analist */
+.um-klantkeuze {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}

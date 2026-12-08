@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
+using CoreApi.Features.Klantscheiding;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Alerts.GetAlert;
@@ -17,12 +18,15 @@ public static class GetAlertHandler
         if (gebruiker is null || !AlertToegang.MagLezen(gebruiker))
             return Results.Forbid();
 
-        var alert = await db.Alerts.AsNoTracking()
+        var alert = await db.Alerts.AsNoTracking().BinnenScope(KlantScope.Van(gebruiker))
             .Include(item => item.AssignedUser)
-            .SingleOrDefaultAsync(x => x.AlertID == id && (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID), cancellationToken);
+            .SingleOrDefaultAsync(x => x.AlertID == id, cancellationToken);
 
-        return alert is null
-            ? Results.NotFound()
-            : Results.Ok(AlertResponse.Van(alert));
+        if (alert is null)
+        {
+            await Beveiligingslog.RecordBuitenScopeAsync(db, gebruiker, Beveiligingslog.Alert, id, "Lezen", cancellationToken);
+            return Results.NotFound();
+        }
+        return Results.Ok(AlertResponse.Van(alert));
     }
 }

@@ -19,6 +19,7 @@ function TicketPage() {
   const { tickets, loading, error, herlaad } = useTickets()
   const [statusFilter, setStatusFilter] = useState(ALLE)
   const [zoekterm, setZoekterm] = useState('')
+  const [klantFilter, setKlantFilter] = useState(ALLE)
   // Het geopende ticket staat in de URL (?ticket=5), zodat een case er direct naartoe kan linken
   const [zoekParams, setZoekParams] = useSearchParams()
   const geselecteerdId = Number(zoekParams.get('ticket')) || null
@@ -26,21 +27,35 @@ function TicketPage() {
   const [nieuwOpen, setNieuwOpen] = useState(false)
   const [succes, setSucces] = useState('')
 
+  // US-05: een analist met meerdere klanten kan op klant filteren. De backend geeft alleen
+  // tickets van de eigen klanten terug, dus de keuzes komen uit de tickets zelf.
+  const klanten = useMemo(() => {
+    const perId = new Map()
+    tickets.forEach((ticket) => { if (ticket.klantID) perId.set(ticket.klantID, ticket.klantNaam) })
+    return [...perId].map(([id, naam]) => ({ id, naam })).sort((a, b) => a.naam.localeCompare(b.naam))
+  }, [tickets])
+  const meerdereKlanten = klanten.length > 1
+
+  const perKlant = useMemo(
+    () => (klantFilter === ALLE ? tickets : tickets.filter((ticket) => ticket.klantID === klantFilter)),
+    [tickets, klantFilter],
+  )
+
   const aantalPerStatus = useMemo(() => {
     const aantallen = Object.fromEntries(STATUSSEN.map((status) => [status.value, 0]))
-    tickets.forEach((ticket) => { aantallen[ticket.status] = (aantallen[ticket.status] ?? 0) + 1 })
+    perKlant.forEach((ticket) => { aantallen[ticket.status] = (aantallen[ticket.status] ?? 0) + 1 })
     return aantallen
-  }, [tickets])
+  }, [perKlant])
 
   const gefilterd = useMemo(() => {
     const term = zoekterm.trim().toLowerCase()
-    return tickets.filter((ticket) => {
+    return perKlant.filter((ticket) => {
       const statusKlopt = statusFilter === ALLE || ticket.status === statusFilter
-      const zoekKlopt = !term || [ticket.ticketNummer, ticket.titel, ticket.aangemaaktDoorNaam, ticket.aangemaaktDoorGebruikersnaam, ticket.beschrijving, ticket.caseNummer ?? '']
+      const zoekKlopt = !term || [ticket.ticketNummer, ticket.titel, ticket.aangemaaktDoorNaam, ticket.aangemaaktDoorGebruikersnaam, ticket.beschrijving, ticket.caseNummer ?? '', ticket.klantNaam ?? '']
         .join(' ').toLowerCase().includes(term)
       return statusKlopt && zoekKlopt
     })
-  }, [tickets, statusFilter, zoekterm])
+  }, [perKlant, statusFilter, zoekterm])
 
   const geselecteerd = tickets.find((ticket) => ticket.ticketID === geselecteerdId) ?? null
 
@@ -95,11 +110,22 @@ function TicketPage() {
                 >
                   {optie.label}
                   <span className={styles.aantal}>
-                    {optie.value === ALLE ? tickets.length : aantalPerStatus[optie.value]}
+                    {optie.value === ALLE ? perKlant.length : aantalPerStatus[optie.value]}
                   </span>
                 </button>
               ))}
             </div>
+            {meerdereKlanten && (
+              <select
+                className={styles.klantFilter}
+                aria-label="Filter tickets op klant"
+                value={klantFilter}
+                onChange={(event) => setKlantFilter(event.target.value)}
+              >
+                <option value={ALLE}>Alle klanten</option>
+                {klanten.map((klant) => <option key={klant.id} value={klant.id}>{klant.naam}</option>)}
+              </select>
+            )}
             <input
               className={styles.zoek}
               type="search"
@@ -125,7 +151,10 @@ function TicketPage() {
                     tabIndex={0}
                     aria-selected={ticket.ticketID === geselecteerdId}
                   >
-                    <td className={styles.nummer}>{ticket.ticketNummer}</td>
+                    <td className={styles.nummer}>
+                      {ticket.ticketNummer}
+                      {meerdereKlanten && <span className={styles.klantNaam}>{ticket.klantNaam}</span>}
+                    </td>
                     <td className="event-name-cell">
                       <span className={`event-marker ${PRIORITEIT_STIJL[ticket.prioriteit]}`} />
                       <strong>{ticket.titel}</strong>

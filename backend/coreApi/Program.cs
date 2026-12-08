@@ -11,6 +11,7 @@ using CoreApi.Features.Mail;
 using CoreApi.Features.Alerts;
 using CoreApi.Features.Alerts.CrudAlert.DeleteAlerts;
 using CoreApi.Features.Cases;
+using CoreApi.Features.Klantscheiding;
 using CoreApi.Features.Tickets;
 using Microsoft.EntityFrameworkCore;
 
@@ -54,6 +55,23 @@ using (var scope = app.Services.CreateScope())
     catch (Exception fout)
     {
         app.Logger.LogWarning(fout, "Ticketstatussen konden niet worden gecorrigeerd.");
+    }
+}
+
+// US-05: bestaande gebruikers hebben alleen een primaire klant (Gebruiker.KlantID). Die zetten we
+// ook in de koppeltabel GebruikerKlanten. Lukt het niet (bijv. migratie nog niet gedraaid), dan start de API gewoon.
+using (var scope = app.Services.CreateScope())
+{
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<SOC2DBContext>();
+        var aangevuld = await KlantScope.SynchroniseerPrimaireKlantenAsync(db);
+        if (aangevuld > 0)
+            app.Logger.LogInformation("{Aantal} klantkoppeling(en) aangevuld vanuit de primaire klant.", aangevuld);
+    }
+    catch (Exception fout)
+    {
+        app.Logger.LogWarning(fout, "Klantkoppelingen konden niet worden aangevuld. Is de migratie uitgevoerd?");
     }
 }
 

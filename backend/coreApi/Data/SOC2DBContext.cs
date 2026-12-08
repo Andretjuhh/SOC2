@@ -17,6 +17,8 @@ public class SOC2DBContext(DbContextOptions<SOC2DBContext> options) : IdentityUs
     public DbSet<SlaPriorityRule> SlaPriorityRules => Set<SlaPriorityRule>();
     public DbSet<Case> Cases => Set<Case>();
     public DbSet<CaseTijdlijnItem> CaseTijdlijn => Set<CaseTijdlijnItem>();
+    public DbSet<GebruikerKlant> GebruikerKlanten => Set<GebruikerKlant>();
+    public DbSet<Beveiligingsgebeurtenis> Beveiligingsgebeurtenissen => Set<Beveiligingsgebeurtenis>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -44,6 +46,12 @@ public class SOC2DBContext(DbContextOptions<SOC2DBContext> options) : IdentityUs
 
         if (historieGewijzigd)
             throw new InvalidOperationException("Ticket-historie mag niet worden gewijzigd of verwijderd.");
+
+        var logGewijzigd = ChangeTracker.Entries<Beveiligingsgebeurtenis>()
+            .Any(entry => entry.State == EntityState.Modified || entry.State == EntityState.Deleted);
+
+        if (logGewijzigd)
+            throw new InvalidOperationException("Beveiligingsgebeurtenissen mogen niet worden gewijzigd of verwijderd.");
     }
 
 }

@@ -7,10 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Gebruikers.Beheer;
 
-public sealed record RolToekennenRequest(Guid RolId, Guid? KlantId);
+// US-05: KlantIds = alle klanten waar de gebruiker toegang toe krijgt. KlantId is de primaire klant
+// (standaard bij aanmaken van tickets/alerts). Wordt KlantIds weggelaten, dan geldt alleen KlantId.
+public sealed record RolToekennenRequest(Guid RolId, Guid? KlantId, Guid[]? KlantIds = null);
 
 public sealed record GebruikerBewerkenRequest(string Naam, string Gebruikersnaam, string Email,
-    bool IsActief, Guid? KlantId, string Rol, string ConcurrencyStamp);
+    bool IsActief, Guid? KlantId, string Rol, string ConcurrencyStamp, Guid[]? KlantIds = null);
 
 public static class GebruikersBeheerEndpoints
 {
@@ -38,7 +40,8 @@ public static class GebruikersBeheerEndpoints
             {
                 gebruiker.Id, gebruiker.Naam, Gebruikersnaam = gebruiker.UserName,
                 gebruiker.Email, gebruiker.ConcurrencyStamp,
-                RolId = gebruiker.RolID, Rol = gebruiker.Rol.Naam, KlantId = gebruiker.KlantID, gebruiker.IsActief
+                RolId = gebruiker.RolID, Rol = gebruiker.Rol.Naam, KlantId = gebruiker.KlantID, gebruiker.IsActief,
+                KlantIds = gebruiker.KlantKoppelingen.Select(koppeling => koppeling.KlantID).ToList()
             }).ToListAsync(ct));
     }
 
@@ -59,6 +62,47 @@ public static class GebruikersBeheerEndpoints
         if (!await IsBeheerder(principal, db, ct)) return Results.Forbid();
         return Results.Ok(await db.Klanten.AsNoTracking().Where(klant => klant.isActief)
             .OrderBy(klant => klant.naam).Select(klant => new { Id = klant.KlantID, Naam = klant.naam }).ToListAsync(ct));
+    }
+
+    // US-05: bepaalt de klantkoppelingen uit het verzoek en controleert ze.
+    // Klantgebruikers horen bij precies één klant, analisten bij minstens één.
+    // Stuurt de client geen KlantIds mee (bijv. het rollenoverzicht), dan blijven de extra klanten
+    // van een analist of beheerder staan en verandert alleen de primaire klant.
+    private static async Task<(string? Fout, Guid? Primair, List<Guid> Klanten)> BepaalKlanten(
+        Gebruiker gebruiker, Guid? klantId, Guid[]? klantIds, string rolNaam, SOC2DBContext db, CancellationToken ct)
+    {
+        List<Guid> klanten;
+        if (klantIds is not null)
+            klanten = klantIds.Distinct().ToList();
+        else if (rolNaam is RechtenMatrix.Analist or RechtenMatrix.Beheerder)
+            klanten = await db.GebruikerKlanten.Where(koppeling => koppeling.GebruikerID == gebruiker.Id
+                    && koppeling.KlantID != gebruiker.KlantID && koppeling.Klant.isActief)
+                .Select(koppeling => koppeling.KlantID).ToListAsync(ct);
+        else
+            klanten = [];
+        if (klantIds is null && klantId is null && klanten.Count > 0)
+            klanten.Clear();
+        if (klantId is Guid primair && !klanten.Contains(primair))
+            klanten.Insert(0, primair);
+
+        var actief = await db.Klanten.Where(klant => klanten.Contains(klant.KlantID) && klant.isActief)
+            .Select(klant => klant.KlantID).ToListAsync(ct);
+        if (actief.Count != klanten.Count)
+            return ("Kies alleen actieve klanten.", null, klanten);
+        if (rolNaam is RechtenMatrix.Klant or RechtenMatrix.Analist && klanten.Count == 0)
+            return ("Deze rol moet aan een klant gekoppeld zijn.", null, klanten);
+        if (rolNaam == RechtenMatrix.Klant && klanten.Count > 1)
+            return ("Een klantgebruiker hoort bij precies één klant.", null, klanten);
+
+        return (null, klantId ?? (klanten.Count > 0 ? klanten[0] : null), klanten);
+    }
+
+    private static async Task ZetKlantKoppelingen(Gebruiker gebruiker, List<Guid> klanten, SOC2DBContext db, CancellationToken ct)
+    {
+        var huidig = await db.GebruikerKlanten.Where(koppeling => koppeling.GebruikerID == gebruiker.Id).ToListAsync(ct);
+        db.GebruikerKlanten.RemoveRange(huidig.Where(koppeling => !klanten.Contains(koppeling.KlantID)));
+        foreach (var klantId in klanten.Where(id => huidig.All(koppeling => koppeling.KlantID != id)))
+            db.GebruikerKlanten.Add(new GebruikerKlant { GebruikerID = gebruiker.Id, KlantID = klantId });
     }
 
     private static IResult Ongeldig(string veld, string melding) =>
@@ -85,13 +129,11 @@ public static class GebruikersBeheerEndpoints
         var rol = await db.Rollen.SingleOrDefaultAsync(rol => rol.Naam == request.Rol, ct);
         if (rol is null) return Ongeldig("rol", "Deze rol bestaat nog niet in de database.");
 
-        if (request.KlantId.HasValue && !await db.Klanten.AnyAsync(klant => klant.KlantID == request.KlantId && klant.isActief, ct))
-            return Ongeldig("klantId", "Kies een actieve klant.");
-        if (rol.Naam is RechtenMatrix.Klant or RechtenMatrix.Analist && request.KlantId is null)
-            return Ongeldig("klantId", "Deze rol moet aan een klant gekoppeld zijn.");
+        var (klantFout, primaireKlant, klanten) = await BepaalKlanten(gebruiker, request.KlantId, request.KlantIds, rol.Naam, db, ct);
+        if (klantFout is not null) return Ongeldig("klantIds", klantFout);
 
         if (AccountSeeder.IsTestAccount(gebruiker) &&
-            (gebruiker.RolID != rol.RolID || gebruiker.KlantID != request.KlantId || gebruiker.UserName != gebruikersnaam))
+            (gebruiker.RolID != rol.RolID || gebruiker.KlantID != primaireKlant || gebruiker.UserName != gebruikersnaam))
             return Results.Conflict(new { melding = "De drie standaardtestaccounts kunnen niet worden aangepast." });
 
         if (gebruiker.Id == aanroeper.Id && (!request.IsActief || rol.Naam != RechtenMatrix.Beheerder))
@@ -104,7 +146,8 @@ public static class GebruikersBeheerEndpoints
         gebruiker.UserName = gebruikersnaam;
         gebruiker.Email = email;
         gebruiker.IsActief = request.IsActief;
-        gebruiker.KlantID = request.KlantId;
+        gebruiker.KlantID = primaireKlant;
+        await ZetKlantKoppelingen(gebruiker, klanten, db, ct);
         gebruiker.Rol = rol;
         gebruiker.RolID = rol.RolID;
         await users.UpdateNormalizedUserNameAsync(gebruiker);
@@ -136,18 +179,19 @@ public static class GebruikersBeheerEndpoints
         if (rol is null || rol.Naam is not (RechtenMatrix.GeenToegang or RechtenMatrix.Klant or RechtenMatrix.Analist or RechtenMatrix.Beheerder))
             return Results.BadRequest(new { melding = "Kies een standaardrol." });
 
+        var (klantFout, primaireKlant, klanten) = await BepaalKlanten(gebruiker, request.KlantId, request.KlantIds, rol.Naam, db, ct);
+
         if (AccountSeeder.IsTestAccount(gebruiker) &&
-            (gebruiker.RolID != rol.RolID || gebruiker.KlantID != request.KlantId))
+            (gebruiker.RolID != rol.RolID || gebruiker.KlantID != primaireKlant))
             return Results.Conflict(new { melding = "De drie standaardtestaccounts behouden hun vaste rol en testklant. Gebruik een ander account voor rolwijzigingen." });
 
-        if (request.KlantId.HasValue && !await db.Klanten.AnyAsync(klant => klant.KlantID == request.KlantId && klant.isActief, ct))
-            return Results.BadRequest(new { melding = "Kies een actieve klant." });
-        if (rol.Naam is RechtenMatrix.Klant or RechtenMatrix.Analist && request.KlantId is null)
-            return Results.BadRequest(new { melding = "Deze rol moet aan een klant gekoppeld zijn." });
+        if (klantFout is not null)
+            return Results.BadRequest(new { melding = klantFout });
 
         gebruiker.Rol = rol;
         gebruiker.RolID = rol.RolID;
-        gebruiker.KlantID = request.KlantId;
+        gebruiker.KlantID = primaireKlant;
+        await ZetKlantKoppelingen(gebruiker, klanten, db, ct);
         gebruiker.ConcurrencyStamp = Guid.NewGuid().ToString();
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException) { return Results.Conflict(new { melding = "De gebruiker is intussen gewijzigd. Ververs het overzicht." }); }

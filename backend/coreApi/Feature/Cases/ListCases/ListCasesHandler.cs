@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
+using CoreApi.Features.Klantscheiding;
 using CoreApi.Features.Tickets;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,9 +28,8 @@ public static class ListCasesHandler
         if (!TicketToegang.MagLezen(gebruiker))
             return Results.Problem(statusCode: 403, title: "Je hebt geen rechten om cases te bekijken.");
 
-        // Alleen cases van de eigen klant, nieuwste eerst
-        var regels = await db.Cases.AsNoTracking()
-            .Where(x => (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID))
+        // Alleen cases van de eigen klant(en), nieuwste eerst
+        var regels = await db.Cases.AsNoTracking().BinnenScope(KlantScope.Van(gebruiker))
             .OrderByDescending(x => x.AangemaaktOp)
             .Select(x => new { x.CaseID, x.Titel, x.Prioriteit, x.Status, AantalTickets = x.Tickets.Count, x.AangemaaktOp })
             .ToListAsync(ct);

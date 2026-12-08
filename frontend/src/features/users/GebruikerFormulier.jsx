@@ -31,6 +31,19 @@ export default function GebruikerFormulier({
     setErrors({ ...errors, [e.target.name]: '' })
   }
 
+  // US-05: extra klanten voor een SOC-analist. Opgeslagen als komma-gescheiden tekst,
+  // zodat de wijzigingscontrole hierboven (trim + vergelijken) gewoon blijft werken.
+  const metExtraKlanten = 'extraKlanten' in form && form.rol === 'SOC-analist'
+  const extraKlanten = form.extraKlanten ? form.extraKlanten.split(',') : []
+
+  function toggleExtraKlant(klantId) {
+    const nieuw = extraKlanten.includes(klantId)
+      ? extraKlanten.filter((id) => id !== klantId)
+      : [...extraKlanten, klantId]
+    setForm({ ...form, extraKlanten: nieuw.sort().join(',') })
+    setErrors({ ...errors, klantIds: '' })
+  }
+
   function handleSubmit(e) {
     e.preventDefault()
 
@@ -148,6 +161,27 @@ export default function GebruikerFormulier({
           ))}
         </select>
       </Veld>
+
+      {metExtraKlanten && (
+        <Veld id="extraKlanten" label="Extra klanten" fout={errors.klantIds}>
+          <p className="um-role-intro">
+            Een analist kan voor meerdere klanten werken. Hij ziet dan alleen de alerts, tickets en cases van deze klanten.
+          </p>
+          <div className="um-klantkeuze" role="group" aria-label="Extra klanten">
+            {klanten.filter((klant) => klant.id !== form.klantId).map((klant) => (
+              <label key={klant.id} className="um-checkbox">
+                <input
+                  type="checkbox"
+                  checked={extraKlanten.includes(klant.id)}
+                  onChange={() => toggleExtraKlant(klant.id)}
+                />
+                {klant.naam}
+              </label>
+            ))}
+            {klanten.length <= 1 && <span className="um-role-intro">Er zijn geen andere actieve klanten.</span>}
+          </div>
+        </Veld>
+      )}
 
       {metStatus && (
         <Veld id="isActief" label="Status">

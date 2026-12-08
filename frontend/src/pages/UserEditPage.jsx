@@ -48,6 +48,11 @@ export default function UserEditPage() {
       isActief: form.isActief === 'true',
       rol: form.rol,
       klantId: form.klantId || null,
+      // US-05: alle klanten van deze gebruiker. Alleen een analist heeft extra klanten.
+      klantIds: [
+        ...(form.klantId ? [form.klantId] : []),
+        ...(form.rol === 'SOC-analist' && form.extraKlanten ? form.extraKlanten.split(',') : []),
+      ],
     }
 
     setStatus(null)
@@ -97,6 +102,10 @@ export default function UserEditPage() {
               gebruikersnaam: gebruiker.gebruikersnaam,
               rol: gebruiker.rol,
               klantId: gebruiker.klantId || '',
+              extraKlanten: (gebruiker.klantIds || [])
+                .filter((klantId) => klantId !== gebruiker.klantId)
+                .sort()
+                .join(','),
               isActief: gebruiker.isActief ? 'true' : 'false',
             }}
             rollen={rollen}

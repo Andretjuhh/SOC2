@@ -672,3 +672,25 @@
   scrollbar-color: #3a3e52 transparent;
   scrollbar-width: thin;
 }
+
+/* US-05: klantfilter en klantnaam bij analisten met meerdere klanten */
+.klantFilter {
+  min-width: 160px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--panel-raised);
+  font: inherit;
+  font-size: 12px;
+}
+
+.klantNaam {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  opacity: 0.65;
+  white-space: nowrap;
+}

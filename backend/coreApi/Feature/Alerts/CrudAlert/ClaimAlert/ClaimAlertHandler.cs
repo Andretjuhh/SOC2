@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
 using CoreApi.Features.Alerts;
+using CoreApi.Features.Klantscheiding;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Alerts.CrudAlert.ClaimAlert;
@@ -15,15 +16,19 @@ public static class ClaimAlertHandler
         if (user is null || !AlertToegang.MagClaimen(user))
             return Results.Forbid();
 
-        var customerId = RechtenMatrix.IsBeheerder(user) ? (Guid?)null : user.KlantID;
+        // US-05: only alerts of the user's own customers can be claimed.
+        var scope = KlantScope.Van(user);
 
         // 2. Try to claim the alert in the database.
-        var affectedRows = await ClaimAlert(id, customerId, user.Id, db, cancellationToken);
+        var affectedRows = await ClaimAlert(id, scope, user.Id, db, cancellationToken);
 
         // 3. Load the current alert state.
-        var alert = await GetAlert(id, customerId, db, cancellationToken);
+        var alert = await GetAlert(id, scope, db, cancellationToken);
         if (alert is null)
+        {
+            await Beveiligingslog.RecordBuitenScopeAsync(db, user, Beveiligingslog.Alert, id, "Claimen", cancellationToken);
             return Results.NotFound();
+        }
 
         // 4. Return success or report a claim conflict.
         return CreateClaimResult(alert, affectedRows, user.Id);
@@ -31,17 +36,16 @@ public static class ClaimAlertHandler
 
     private static async Task<int> ClaimAlert(
         int alertId,
-        Guid? customerId,
+        KlantScope scope,
         Guid userId,
         SOC2DBContext db,
         CancellationToken cancellationToken)
     {
         var firstResponseTime = DateTime.UtcNow;
 
-        return await db.Alerts
+        return await db.Alerts.BinnenScope(scope)
             .Where(alert =>
                 alert.AlertID == alertId &&
-                (customerId == null || alert.KlantID == customerId) &&
                 alert.AssignedUserId == null)
             .ExecuteUpdateAsync(
                 setters => setters
@@ -52,14 +56,14 @@ public static class ClaimAlertHandler
 
     private static async Task<Alert?> GetAlert(
         int alertId,
-        Guid? customerId,
+        KlantScope scope,
         SOC2DBContext db,
         CancellationToken cancellationToken)
     {
-        return await db.Alerts.AsNoTracking()
+        return await db.Alerts.AsNoTracking().BinnenScope(scope)
             .Include(item => item.AssignedUser)
             .SingleOrDefaultAsync(
-                item => item.AlertID == alertId && (customerId == null || item.KlantID == customerId),
+                item => item.AlertID == alertId,
                 cancellationToken);
     }
 

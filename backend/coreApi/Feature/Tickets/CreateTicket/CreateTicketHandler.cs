@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
+using CoreApi.Features.Klantscheiding;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Tickets.CreateTicket;
@@ -18,8 +19,11 @@ public static class CreateTicketHandler
             return Results.Problem(statusCode: 403, title: "Je hebt geen rechten om tickets aan te maken.");
 
         var klantId = request.KlantId ?? gebruiker.KlantID;
-        if (!RechtenMatrix.IsBeheerder(gebruiker) && klantId != gebruiker.KlantID)
+        if (klantId is Guid gekozenKlant && !KlantScope.Van(gebruiker).Mag(gekozenKlant))
+        {
+            await Beveiligingslog.KlantBuitenScopeAsync(db, gebruiker, gekozenKlant, "Ticket aanmaken", ct);
             return Results.Forbid();
+        }
         if (klantId is null || !await db.Klanten.AnyAsync(klant => klant.KlantID == klantId && klant.isActief, ct))
             return Results.BadRequest(new { melding = "Kies een actieve klant." });
 

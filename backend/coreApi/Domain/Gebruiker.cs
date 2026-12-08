@@ -17,6 +17,9 @@ public class Gebruiker : IdentityUser<Guid>
     public Guid? KlantID { get; set; }
     public Klant? Klant { get; set; }
 
+    // US-05: alle klanten waar deze gebruiker toegang toe heeft (zie GebruikerKlant)
+    public ICollection<GebruikerKlant> KlantKoppelingen { get; set; } = new List<GebruikerKlant>();
+
     public Guid RolID { get; set; }
     public Rol Rol { get; set; } = null!;
 

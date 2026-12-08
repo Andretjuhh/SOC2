@@ -50,6 +50,10 @@ public static class CreateGebruikerHandler
             Email = request.Email.Trim(),
             IsActief = request.IsActief,
             KlantID = request.KlantId,
+            // US-05: de primaire klant staat ook in de koppeltabel
+            KlantKoppelingen = request.KlantId is Guid klantId
+                ? new List<GebruikerKlant> { new() { KlantID = klantId } }
+                : new List<GebruikerKlant>(),
             Rol = rol,
             RolID = rol.RolID
         };

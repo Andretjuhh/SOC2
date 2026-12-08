@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
+using CoreApi.Features.Klantscheiding;
 using CoreApi.Features.Tickets;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,9 +20,12 @@ public static class UpdateCaseHandler
             return Results.Problem(statusCode: 403, title: "Je hebt geen rechten om cases te bewerken.");
 
         // 2. Case ophalen (alleen van de eigen klant)
-        var zaak = await db.Cases.SingleOrDefaultAsync(x => x.CaseID == id && (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID), ct);
+        var zaak = await db.Cases.BinnenScope(KlantScope.Van(gebruiker)).SingleOrDefaultAsync(x => x.CaseID == id, ct);
         if (zaak is null)
+        {
+            await Beveiligingslog.RecordBuitenScopeAsync(db, gebruiker, Beveiligingslog.Case, id, "Wijzigen", ct);
             return CaseResponse.NietGevonden();
+        }
 
         // 3. Een afgesloten case is op slot
         if (zaak.Status == CaseStatus.Afgesloten)

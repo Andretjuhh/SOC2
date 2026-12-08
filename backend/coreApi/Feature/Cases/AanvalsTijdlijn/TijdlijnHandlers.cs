@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
+using CoreApi.Features.Klantscheiding;
 using CoreApi.Features.Tickets;
 using Microsoft.EntityFrameworkCore;
 
@@ -63,9 +64,12 @@ public static class TijdlijnHandlers
         if (!TicketToegang.MagSchrijven(gebruiker))
             return (Results.Problem(statusCode: 403, title: "Je hebt geen rechten om de tijdlijn te bewerken."), null, null);
 
-        var zaak = await db.Cases.SingleOrDefaultAsync(x => x.CaseID == id && (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID), ct);
+        var zaak = await db.Cases.BinnenScope(KlantScope.Van(gebruiker)).SingleOrDefaultAsync(x => x.CaseID == id, ct);
         if (zaak is null)
+        {
+            await Beveiligingslog.RecordBuitenScopeAsync(db, gebruiker, Beveiligingslog.Case, id, "Tijdlijn wijzigen", ct);
             return (CaseResponse.NietGevonden(), null, null);
+        }
         if (zaak.Status == CaseStatus.Afgesloten)
             return (Results.Problem(statusCode: 409, title: "Een afgesloten case kan niet meer worden bewerkt."), null, null);
 

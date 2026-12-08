@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
 using CoreApi.Features.Alerts;
+using CoreApi.Features.Klantscheiding;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Alerts.ListAlerts;
@@ -18,9 +19,8 @@ public static class ListAlertsHandler
         if (user is null || !AlertToegang.MagLezen(user))
             return Results.Forbid();
 
-        var query = db.Alerts.AsNoTracking()
+        var query = db.Alerts.AsNoTracking().BinnenScope(KlantScope.Van(user))
             .Include(alert => alert.AssignedUser)
-            .Where(alert => (RechtenMatrix.IsBeheerder(user) || alert.KlantID == user.KlantID))
             .Where(alert => alert.ClosedTime == null);
 
         query = status switch

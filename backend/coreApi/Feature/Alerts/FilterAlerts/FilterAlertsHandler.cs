@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
+using CoreApi.Features.Klantscheiding;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Alerts.FilterAlerts;
@@ -47,8 +48,7 @@ public static class FilterAlertsHandler
         var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
         if (user is null || !AlertToegang.MagLezen(user))
             return Results.Forbid();
-        var ownCustomerId = user.KlantID;
-        var beheerder = RechtenMatrix.IsBeheerder(user);
+        var scope = KlantScope.Van(user);
 
         var errors = new Dictionary<string, string[]>();
         string? normalizedPriority = null;
@@ -127,9 +127,15 @@ public static class FilterAlertsHandler
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
 
-        var alerts = db.Alerts.AsNoTracking();
-        if (!beheerder)
-            alerts = alerts.Where(alert => alert.KlantID == ownCustomerId);
+        // US-05: a filter on a customer outside the user's own customers is refused and logged.
+        var forbiddenCustomer = selectedCustomerIds.FirstOrDefault(id => !scope.Mag(id));
+        if (forbiddenCustomer != Guid.Empty)
+        {
+            await Beveiligingslog.KlantBuitenScopeAsync(db, user, forbiddenCustomer, "Alerts filteren", cancellationToken);
+            return Results.Problem(statusCode: 403, title: "Je hebt geen toegang tot deze klant.");
+        }
+
+        var alerts = db.Alerts.AsNoTracking().BinnenScope(scope);
 
         if (selectedCustomerIds.Length > 0)
             alerts = alerts.Where(alert => selectedCustomerIds.Contains(alert.KlantID));
@@ -202,8 +208,7 @@ public static class FilterAlertsHandler
             new DateTimeOffset(DateTime.SpecifyKind(alert.DetectionTime, DateTimeKind.Utc))))
             .ToArray();
 
-        var customers = await db.Klanten.AsNoTracking()
-            .Where(customer => beheerder || customer.KlantID == ownCustomerId)
+        var customers = await db.Klanten.AsNoTracking().BinnenScope(scope)
             .OrderBy(customer => customer.naam)
             .Select(customer => new AlertCustomerOption(customer.KlantID.ToString(), customer.naam))
             .ToArrayAsync(cancellationToken);

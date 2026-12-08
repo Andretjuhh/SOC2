@@ -51,6 +51,7 @@ public static class VerifyMfaHandler
         await signIn.SignInAsync(gebruiker, isPersistent: false);
 
         var user = await db.Gebruikers.AsNoTracking().Include(x => x.Klant)
+            .Include(x => x.KlantKoppelingen).ThenInclude(x => x.Klant)
             .Include(x => x.Rol).ThenInclude(x => x.Rechten)
             .SingleAsync(x => x.Id == gebruiker.Id, ct);
         return Results.Ok(GetMeResponse.Van(user));
