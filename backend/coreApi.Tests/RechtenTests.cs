@@ -1,6 +1,7 @@
 using CoreApi.Domain;
 using CoreApi.Features.Alerts;
 using CoreApi.Features.Alerts.CrudAlert.ClaimAlert;
+using CoreApi.Features.Alerts.ThreatIntelligence;
 using CoreApi.Features.Auth.GetMe;
 using CoreApi.Features.Gebruikers.CreateGebruiker;
 using CoreApi.Features.Tickets;
@@ -54,7 +55,8 @@ public sealed class RechtenTests : MfaTestBase
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, gebruiker.Id.ToString())], "test"));
-        Assert.IsType<ForbidHttpResult>(await ClaimAlertHandler.Handle(1, principal, db, default));
+        Assert.IsType<ForbidHttpResult>(
+            await ClaimAlertHandler.Handle(1, principal, db, new AlertUpdateNotifier(), default));
     }
 
     [Theory]

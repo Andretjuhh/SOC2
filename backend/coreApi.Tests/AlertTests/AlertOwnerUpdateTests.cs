@@ -2,6 +2,7 @@ using CoreApi.Data;
 using CoreApi.Features.Alerts;
 using CoreApi.Features.Alerts.CrudAlert.ClaimAlert;
 using CoreApi.Features.Alerts.ListAlerts;
+using CoreApi.Features.Alerts.ThreatIntelligence;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Xunit;
 
@@ -14,12 +15,17 @@ public sealed class AlertOwnerUpdateTests(TicketTestDatabase database)
     public async Task ClaimAlert_ReturnsTheNewOwnerImmediately()
     {
         var scenario = await AlertTestDataFactory.CreateAsync(database);
+        var updates = new AlertUpdateNotifier();
+        using var cancellation = new CancellationTokenSource();
+        await using var subscription = updates.Subscribe(scenario.CustomerId, cancellation.Token).GetAsyncEnumerator();
+        var updateTask = subscription.MoveNextAsync().AsTask();
 
         await using var db = database.NieuweContext();
         var result = await ClaimAlertHandler.Handle(
             scenario.AlertId,
             scenario.FirstUser,
             db,
+            updates,
             CancellationToken.None);
 
         var response = Assert.IsType<Ok<AlertListItemResponse>>(result).Value;
@@ -27,6 +33,8 @@ public sealed class AlertOwnerUpdateTests(TicketTestDatabase database)
         Assert.Equal("First analyst", response.Owner);
         Assert.True(response.ClaimedByYou);
         Assert.NotNull(response.FirstResponseTime);
+        Assert.True(await updateTask.WaitAsync(TimeSpan.FromSeconds(1)));
+        Assert.Equal(scenario.AlertId, subscription.Current.AlertId);
 
         var storedAlert = await db.Alerts.FindAsync(scenario.AlertId);
         Assert.NotNull(storedAlert?.FirstResponseTime);
@@ -43,6 +51,7 @@ public sealed class AlertOwnerUpdateTests(TicketTestDatabase database)
                 scenario.AlertId,
                 scenario.FirstUser,
                 claimDb,
+                new AlertUpdateNotifier(),
                 CancellationToken.None);
             Assert.IsType<Ok<AlertListItemResponse>>(claimResult);
         }

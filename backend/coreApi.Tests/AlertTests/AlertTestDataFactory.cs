@@ -8,6 +8,7 @@ namespace CoreApi.Tests.AlertTests;
 
 internal sealed record AlertTestScenario(
     int AlertId,
+    Guid CustomerId,
     Guid FirstUserId,
     Guid SecondUserId,
     ClaimsPrincipal FirstUser,
@@ -56,6 +57,7 @@ internal static class AlertTestDataFactory
 
         return new AlertTestScenario(
             alert.AlertID,
+            customer.KlantID,
             first.Id,
             second.Id,
             Principal(first.Id),

@@ -1,5 +1,6 @@
 using CoreApi.Data;
 using CoreApi.Features.Alerts.CrudAlert.ClaimAlert;
+using CoreApi.Features.Alerts.ThreatIntelligence;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -15,9 +16,10 @@ public sealed class ClaimAlertConcurrencyTests(TicketTestDatabase database)
     {
         var scenario = await AlertTestDataFactory.CreateAsync(database);
         var startSignal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var updates = new AlertUpdateNotifier();
 
-        var firstClaim = ClaimAfterSignal(scenario.AlertId, scenario.FirstUser, startSignal.Task);
-        var secondClaim = ClaimAfterSignal(scenario.AlertId, scenario.SecondUser, startSignal.Task);
+        var firstClaim = ClaimAfterSignal(scenario.AlertId, scenario.FirstUser, updates, startSignal.Task);
+        var secondClaim = ClaimAfterSignal(scenario.AlertId, scenario.SecondUser, updates, startSignal.Task);
         startSignal.SetResult();
 
         var results = await Task.WhenAll(firstClaim, secondClaim);
@@ -36,11 +38,15 @@ public sealed class ClaimAlertConcurrencyTests(TicketTestDatabase database)
                     storedAlert.AssignedUserId == scenario.SecondUserId);
     }
 
-    private async Task<IResult> ClaimAfterSignal(int alertId, System.Security.Claims.ClaimsPrincipal user, Task startSignal)
+    private async Task<IResult> ClaimAfterSignal(
+        int alertId,
+        System.Security.Claims.ClaimsPrincipal user,
+        AlertUpdateNotifier updates,
+        Task startSignal)
     {
         await startSignal;
         await using var db = database.NieuweContext();
-        return await ClaimAlertHandler.Handle(alertId, user, db, CancellationToken.None);
+        return await ClaimAlertHandler.Handle(alertId, user, db, updates, CancellationToken.None);
     }
 
     private static int? StatusCode(IResult result) => ((IStatusCodeHttpResult)result).StatusCode;

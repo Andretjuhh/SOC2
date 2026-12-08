@@ -99,6 +99,35 @@ public sealed class FilterAlertsTests
         Assert.Empty(response.Items);
     }
 
+    [Theory]
+    [InlineData("198.51.100.10", 1)]
+    [InlineData("ioc.example", 2)]
+    public async Task Handle_SearchesSourceIpAndObservableValues(string search, int expectedAlertId)
+    {
+        await using var db = CreateContext();
+        var (principal, _, _) = await SeedAlerts(db);
+        var alert = await db.Alerts.SingleAsync(item => item.AlertID == 1);
+        alert.SourceIp = "198.51.100.10";
+        db.AlertThreatObservables.Add(new AlertThreatObservable
+        {
+            AlertId = 2,
+            Kind = "Domain",
+            Value = "ioc.example",
+            Status = "Pending",
+        });
+        await db.SaveChangesAsync();
+
+        var result = await FilterAlertsHandler.Handle(
+            principal,
+            db,
+            CancellationToken.None,
+            search: search);
+
+        var response = Assert.IsType<Ok<FilteredAlertsResponse>>(result).Value!;
+        var matchingAlert = Assert.Single(response.Items);
+        Assert.Equal(expectedAlertId, matchingAlert.Id);
+    }
+
     [Fact]
     public async Task Handle_ReflectsAlertsAddedAfterTheInitialLoad()
     {
@@ -121,6 +150,23 @@ public sealed class FilterAlertsTests
         var refreshedResult = await FilterAlertsHandler.Handle(principal, db, CancellationToken.None);
         var refreshedResponse = Assert.IsType<Ok<FilteredAlertsResponse>>(refreshedResult).Value!;
         Assert.Contains(refreshedResponse.Items, alert => alert.Id == 6);
+    }
+
+    [Fact]
+    public async Task Handle_SortsByPriorityWhenRequested()
+    {
+        await using var db = CreateContext();
+        var (principal, _, _) = await SeedAlerts(db);
+
+        var result = await FilterAlertsHandler.Handle(
+            principal,
+            db,
+            CancellationToken.None,
+            sortOrder: "priority");
+
+        var response = Assert.IsType<Ok<FilteredAlertsResponse>>(result).Value!;
+        Assert.Equal("High", response.Items[0].Priority);
+        Assert.Equal("Low", response.Items[^1].Priority);
     }
 
     [Fact]

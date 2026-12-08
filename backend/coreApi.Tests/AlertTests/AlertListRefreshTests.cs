@@ -2,6 +2,7 @@ using CoreApi.Data;
 using CoreApi.Features.Alerts;
 using CoreApi.Features.Alerts.CreateAlert;
 using CoreApi.Features.Alerts.ListAlerts;
+using CoreApi.Features.Alerts.ThreatIntelligence;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -26,6 +27,8 @@ public sealed class AlertListRefreshTests(TicketTestDatabase database)
                     DateTime.UtcNow),
                 scenario.FirstUser,
                 createDb,
+                new ThreatEnrichmentQueue(),
+                new AlertUpdateNotifier(),
                 CancellationToken.None);
 
             var created = Assert.IsType<Created<AlertResponse>>(createResult).Value;
@@ -70,6 +73,8 @@ public sealed class AlertListRefreshTests(TicketTestDatabase database)
                     new CreateAlertRequest(alert.Item1, alert.Item2, "test-host", alert.Item3),
                     scenario.FirstUser,
                     createDb,
+                    new ThreatEnrichmentQueue(),
+                    new AlertUpdateNotifier(),
                     CancellationToken.None);
                 Assert.IsType<Created<AlertResponse>>(result);
             }
