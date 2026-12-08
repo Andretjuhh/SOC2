@@ -19,6 +19,7 @@ public static class GetAlertHandler
 
         var alert = await db.Alerts.AsNoTracking()
             .Include(item => item.AssignedUser)
+            .Include(item => item.ThreatObservables)
             .SingleOrDefaultAsync(x => x.AlertID == id && (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID), cancellationToken);
 
         return alert is null

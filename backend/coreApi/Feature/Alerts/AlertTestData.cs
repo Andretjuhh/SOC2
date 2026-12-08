@@ -1,3 +1,5 @@
+using CoreApi.Features.Alerts.ThreatIntelligence;
+
 namespace CoreApi.Features.Alerts;
 
 public sealed record AlertTestItem(
@@ -8,7 +10,9 @@ public sealed record AlertTestItem(
     string Owner,
     string AffectedAsset,
     DateTime DetectionTime,
-    DateTime? ClosedTime);
+    DateTime? ClosedTime,
+    string? SourceIp = null,
+    IReadOnlyList<ThreatObservableInput>? Observables = null);
 
 public static class AlertTestData
 {
@@ -84,5 +88,15 @@ new(65, "Suspicious base64 encoded command", "High", "New", "Samira Patel", "WS-
 new(66, "Crypto-mining pool DNS query", "Medium", "Investigating", "Alex Chen", "SRV-DEV05", Now.AddMinutes(-670), null),
 new(67, "Lateral movement via PsExec", "High", "Investigating", "Morgan Lee", "WS-0914", Now.AddMinutes(-690), null),
 new(68, "Suspicious archive creation in temp folder", "Medium", "New", "Taylor Brooks", "LAP-0820", Now.AddMinutes(-710), null),
+        new(69, "Demo: public IP reputation check", "Medium", "New", "Unassigned", "edge-gateway-01", Now, null,
+            "8.8.8.8"),
+        new(70, "Demo: domain and file hash reputation check", "High", "New", "Unassigned", "workstation-014", Now, null,
+            Observables:
+            [
+                new(ThreatObservableKinds.Domain, "example.com"),
+                new(ThreatObservableKinds.FileHash, new string('0', 64)),
+            ]),
+        new(71, "Demo: private IP is skipped by Threat Intel", "Low", "New", "Unassigned", "internal-router-02", Now, null,
+            "192.168.14.22"),
     ];
 }

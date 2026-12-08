@@ -3,6 +3,8 @@ using CoreApi.Features.Alerts.CrudAlert.ClaimAlert;
 using CoreApi.Features.Alerts.GetAlert;
 using CoreApi.Features.Alerts.ListAlerts;
 using CoreApi.Features.Alerts.FilterAlerts;
+using CoreApi.Features.Alerts.CrudAlert.ThreatCheck;
+using CoreApi.Features.Alerts.ThreatIntelligence;
 
 namespace CoreApi.Features.Alerts;
 
@@ -19,6 +21,17 @@ public static class AlertEndpoints
             .WithSummary("Claim an unassigned alert")
             .WithDescription("Atomically assigns the alert to the current user. A claim by another user returns 409 Conflict.")
             .Produces<AlertListItemResponse>().ProducesProblem(409).Produces(401).Produces(403).Produces(404);
+
+        group.MapPost("/{id:int}/threat-check", ThreatCheckHandler.Handle).WithName("CheckAlertThreat")
+            .WithSummary("Retry Threat Intelligence enrichment for this alert")
+            .Produces(202).Produces(401).Produces(403).Produces(404).Produces(409).Produces(429);
+
+        group.MapPost("/{id:int}/threat-intelligence/retry", RetryThreatCheckHandler.Handle)
+            .WithName("RetryAlertThreatEnrichment")
+            .Produces(202).Produces(401).Produces(403).Produces(404).Produces(409).Produces(429);
+
+        group.MapGet("/updates", AlertUpdatesHandler.Handle)
+            .WithName("AlertUpdates").Produces(200).Produces(401).Produces(403);
 
         group.MapGet("", ListAlertsHandler.Handle).WithName("ListAlerts")
             .WithSummary("List active alerts for the current customer's account")

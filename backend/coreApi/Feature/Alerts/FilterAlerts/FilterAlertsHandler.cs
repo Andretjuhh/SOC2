@@ -11,11 +11,15 @@ public sealed record FilteredAlertItem(
     int Id,
     string Title,
     string Source,
+    string? SourceIp,
     string Priority,
     string Status,
     string CustomerId,
     string CustomerName,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    int ThreatScore,
+    bool HasThreatIntel,
+    string? ThreatIntelStatus);
 
 public sealed record FilteredAlertsResponse(
     int Page,
@@ -115,8 +119,8 @@ public static class FilterAlertsHandler
             errors["search"] = ["Search must be 100 characters or fewer."];
 
         var normalizedSortOrder = sortOrder.Trim().ToLowerInvariant();
-        if (normalizedSortOrder is not ("newest" or "oldest"))
-            errors["sortOrder"] = ["Sort order must be newest or oldest."];
+        if (normalizedSortOrder is not ("newest" or "oldest" or "priority"))
+            errors["sortOrder"] = ["Sort order must be newest, oldest, or priority."];
 
         if (page < 1)
             errors["page"] = ["Page must be greater than zero."];
@@ -172,6 +176,8 @@ public static class FilterAlertsHandler
             alerts = alerts.Where(alert =>
                 alert.Event.ToLower().Contains(normalizedSearch)
                 || alert.AffectedAsset.ToLower().Contains(normalizedSearch)
+                || (alert.SourceIp != null && alert.SourceIp.ToLower().Contains(normalizedSearch))
+                || alert.ThreatObservables.Any(observable => observable.Value.ToLower().Contains(normalizedSearch))
                 || alert.Severity.ToLower().Contains(normalizedSearch)
                 || alert.Klant.naam.ToLower().Contains(normalizedSearch)
                 || (searchesForNew && alert.ClosedTime == null)
@@ -181,12 +187,21 @@ public static class FilterAlertsHandler
         }
 
         var totalCount = await alerts.CountAsync(cancellationToken);
-        var orderedAlerts = normalizedSortOrder == "oldest"
-            ? alerts.OrderBy(alert => alert.DetectionTime).ThenBy(alert => alert.AlertID)
-            : alerts.OrderByDescending(alert => alert.DetectionTime).ThenByDescending(alert => alert.AlertID);
+        var orderedAlerts = normalizedSortOrder switch
+        {
+            "oldest" => alerts.OrderBy(alert => alert.DetectionTime).ThenBy(alert => alert.AlertID),
+            "priority" => alerts
+                .OrderBy(alert => alert.Severity == "Critical" ? 0
+                    : alert.Severity == "High" ? 1
+                    : alert.Severity == "Medium" ? 2 : 3)
+                .ThenByDescending(alert => alert.DetectionTime)
+                .ThenByDescending(alert => alert.AlertID),
+            _ => alerts.OrderByDescending(alert => alert.DetectionTime).ThenByDescending(alert => alert.AlertID),
+        };
 
         var loadedAlerts = await orderedAlerts
             .Include(alert => alert.Klant)
+            .Include(alert => alert.ThreatObservables)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
@@ -195,11 +210,15 @@ public static class FilterAlertsHandler
             alert.AlertID,
             alert.Event,
             alert.AffectedAsset,
+            alert.SourceIp,
             alert.Severity,
             alert.ClosedTime is null ? "New" : "Closed",
             alert.KlantID.ToString(),
             alert.Klant.naam,
-            new DateTimeOffset(DateTime.SpecifyKind(alert.DetectionTime, DateTimeKind.Utc))))
+            new DateTimeOffset(DateTime.SpecifyKind(alert.DetectionTime, DateTimeKind.Utc)),
+            alert.ThreatScore,
+            alert.ThreatObservables.Count > 0,
+            CurrentThreatStatus(alert.ThreatObservables)))
             .ToArray();
 
         var customers = await db.Klanten.AsNoTracking()
@@ -215,5 +234,24 @@ public static class FilterAlertsHandler
             items,
             customers,
             ownCustomerId?.ToString() ?? ""));
+    }
+
+    private static string? CurrentThreatStatus(ICollection<CoreApi.Domain.AlertThreatObservable> observables)
+    {
+        if (observables.Count == 0)
+            return null;
+        if (observables.Any(observable => observable.Status == "Malicious"))
+            return "Malicious";
+        if (observables.Any(observable => observable.Status is "Pending" or "Processing"))
+            return "Pending";
+        if (observables.Any(observable => observable.Status == "TimedOut"))
+            return "TimedOut";
+        if (observables.Any(observable => observable.Status == "RateLimited"))
+            return "RateLimited";
+        if (observables.Any(observable => observable.Status == "Failed"))
+            return "Failed";
+        if (observables.All(observable => observable.Status == "Skipped"))
+            return "Skipped";
+        return "Complete";
     }
 }

@@ -12,6 +12,9 @@ public sealed class AlertConfiguration : IEntityTypeConfiguration<Alert>
         builder.Property(alert => alert.Event).HasMaxLength(200).IsRequired();
         builder.Property(alert => alert.Severity).HasMaxLength(20).IsRequired();
         builder.Property(alert => alert.AffectedAsset).HasMaxLength(200).IsRequired();
+        builder.Property(alert => alert.SourceIp).HasMaxLength(45);
+        builder.Property(alert => alert.ThreatProvider).HasMaxLength(50);
+        builder.Property(alert => alert.ThreatScore).IsRequired();
         builder.Property(alert => alert.ClosedTime).IsRequired(false);
 
         builder.HasOne(alert => alert.Klant).WithMany(klant => klant.Alerts)

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
 using CoreApi.Features.Alerts.Sla;
+using CoreApi.Features.Alerts.ThreatIntelligence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,6 +14,8 @@ public static class CreateAlertHandler
         [FromBody] CreateAlertRequest request,
         ClaimsPrincipal principal,
         SOC2DBContext db,
+        [FromServices] IThreatEnrichmentQueue enrichmentQueue,
+        [FromServices] AlertUpdateNotifier updates,
         CancellationToken cancellationToken)
     {
         var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
@@ -36,7 +39,17 @@ public static class CreateAlertHandler
         var deadlines = SlaDeadlineCalculator.Calculate(request.DetectionTime, sla.Policy, sla.Rule);
         var alert = CreateAlert(request, deadlines, customerId);
 
-        return await SaveAndReturnAlert(alert, db, cancellationToken);
+        var storedObservables = CreateThreatObservables(request);
+        foreach (var observable in storedObservables)
+            alert.ThreatObservables.Add(observable);
+
+        db.Alerts.Add(alert);
+        await db.SaveChangesAsync(cancellationToken);
+        if (storedObservables.Any(item => item.Status == ThreatObservableStatuses.Pending))
+            await enrichmentQueue.EnqueueAsync(alert.AlertID, cancellationToken);
+
+        updates.Publish(alert.KlantID, alert.AlertID);
+        return Results.Created($"/api/alerts/{alert.AlertID}", AlertResponse.Van(alert));
     }
 
     private static IResult? ValidateRequest(CreateAlertRequest request)
@@ -79,21 +92,33 @@ public static class CreateAlertHandler
             AffectedAsset = request.AffectedAsset.Trim(),
             DetectionTime = request.DetectionTime,
             ClosedTime = request.ClosedTime,
+            SourceIp = (request.SourceIp ?? request.Metadata?.SourceIp)?.Trim() is { Length: <= 45 } sourceIp
+                ? sourceIp
+                : null,
             ResponseSlaDeadline = deadlines.ResponseDueAt,
             ResolutionSlaDeadline = deadlines.ResolutionDueAt,
             KlantID = customerId
         };
 
-    private static async Task<IResult> SaveAndReturnAlert(
-        Alert alert,
-        SOC2DBContext db,
-        CancellationToken cancellationToken)
+    private static AlertThreatObservable[] CreateThreatObservables(CreateAlertRequest request)
     {
-        db.Alerts.Add(alert);
-        await db.SaveChangesAsync(cancellationToken);
+        var observables = new List<ThreatObservableInput>();
+        if (!string.IsNullOrWhiteSpace(request.SourceIp))
+            observables.Add(new ThreatObservableInput(ThreatObservableKinds.IpAddress, request.SourceIp));
+        if (!string.IsNullOrWhiteSpace(request.Metadata?.SourceIp)
+            && !string.Equals(request.SourceIp, request.Metadata.SourceIp, StringComparison.OrdinalIgnoreCase))
+            observables.Add(new ThreatObservableInput(ThreatObservableKinds.IpAddress, request.Metadata.SourceIp));
+        if (request.Observables is not null)
+            observables.AddRange(request.Observables.Where(item => item is not null));
+        if (request.Metadata?.Observables is not null)
+            observables.AddRange(request.Metadata.Observables.Where(item => item is not null));
 
-        return Results.Created(
-            $"/api/alerts/{alert.AlertID}",
-            AlertResponse.Van(alert));
+        var storedObservables = observables
+            .Where(item => !string.IsNullOrWhiteSpace(item.Value))
+            .Select(item => ThreatObservableValidator.CreateResult(0, item.EffectiveKind, item.Value))
+            .DistinctBy(item => $"{item.Kind}\0{item.Value}", StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        return storedObservables;
     }
 }

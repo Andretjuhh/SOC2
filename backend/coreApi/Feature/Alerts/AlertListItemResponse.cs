@@ -13,6 +13,11 @@ public sealed record AlertListItemResponse
     public AlertStatus Status { get; init; }
     public string? Owner { get; init; }
     public string AffectedAsset { get; init; } = string.Empty;
+    public string? SourceIp { get; init; }
+    public int ThreatScore { get; init; }
+    public int? ThreatProviderConfidenceScore { get; init; }
+    public string? ThreatProvider { get; init; }
+    public DateTimeOffset? ThreatCheckedAt { get; init; }
     public DateTimeOffset DetectionTime { get; init; }
     public DateTimeOffset? ClosedTime { get; init; }
     public bool ClaimedByYou { get; init; }
@@ -30,6 +35,11 @@ public sealed record AlertListItemResponse
         Status = GetStatus(alert),
         Owner = GetOwner(alert),
         AffectedAsset = alert.AffectedAsset,
+        SourceIp = alert.SourceIp,
+        ThreatScore = alert.ThreatScore,
+        ThreatProviderConfidenceScore = alert.ThreatProviderConfidenceScore,
+        ThreatProvider = alert.ThreatProvider,
+        ThreatCheckedAt = AsUtcOffset(alert.ThreatCheckedAt),
         DetectionTime = AsUtcOffset(alert.DetectionTime),
         ClosedTime = AsUtcOffset(alert.ClosedTime),
         ClaimedByYou = alert.AssignedUserId == currentUserId,

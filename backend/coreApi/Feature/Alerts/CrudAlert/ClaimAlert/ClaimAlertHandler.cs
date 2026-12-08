@@ -2,13 +2,20 @@ using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
 using CoreApi.Features.Alerts;
+using CoreApi.Features.Alerts.ThreatIntelligence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
 
 namespace CoreApi.Features.Alerts.CrudAlert.ClaimAlert;
 
 public static class ClaimAlertHandler
 {
-    public static async Task<IResult> Handle(int id, ClaimsPrincipal principal, SOC2DBContext db, CancellationToken cancellationToken)
+    public static async Task<IResult> Handle(
+        int id,
+        ClaimsPrincipal principal,
+        SOC2DBContext db,
+        [FromServices] AlertUpdateNotifier updates,
+        CancellationToken cancellationToken)
     {
         // 1. Get the logged-in user and organization.
         var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
@@ -24,6 +31,9 @@ public static class ClaimAlertHandler
         var alert = await GetAlert(id, customerId, db, cancellationToken);
         if (alert is null)
             return Results.NotFound();
+
+        if (affectedRows == 1)
+            updates.Publish(alert.KlantID, alert.AlertID);
 
         // 4. Return success or report a claim conflict.
         return CreateClaimResult(alert, affectedRows, user.Id);

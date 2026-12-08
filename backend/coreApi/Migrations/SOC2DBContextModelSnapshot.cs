@@ -66,6 +66,23 @@ namespace coreApi.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("SourceIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
+                    b.Property<DateTime?>("ThreatCheckedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ThreatProviderConfidenceScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ThreatProvider")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("ThreatScore")
+                        .HasColumnType("int");
+
                     b.HasKey("AlertID");
 
                     b.HasIndex("AssignedUserId");
@@ -73,6 +90,70 @@ namespace coreApi.Migrations
                     b.HasIndex("KlantID");
 
                     b.ToTable("Alerts");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.AlertThreatObservable", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ActorAliasesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ApiResponse")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("AlertId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CheckedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("ReputationScore")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("RetryAfterUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("ThreatScoreApplied")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AlertId", "Kind", "Value")
+                        .IsUnique();
+
+                    b.ToTable("AlertThreatObservables");
                 });
 
             modelBuilder.Entity("CoreApi.Domain.Case", b =>
@@ -587,6 +668,17 @@ namespace coreApi.Migrations
                     b.Navigation("Klant");
                 });
 
+            modelBuilder.Entity("CoreApi.Domain.AlertThreatObservable", b =>
+                {
+                    b.HasOne("CoreApi.Domain.Alert", "Alert")
+                        .WithMany("ThreatObservables")
+                        .HasForeignKey("AlertId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Alert");
+                });
+
             modelBuilder.Entity("CoreApi.Domain.Case", b =>
                 {
                     b.HasOne("CoreApi.Domain.Klant", "Klant")
@@ -737,6 +829,11 @@ namespace coreApi.Migrations
             modelBuilder.Entity("CoreApi.Domain.Gebruiker", b =>
                 {
                     b.Navigation("AssignedAlerts");
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.Alert", b =>
+                {
+                    b.Navigation("ThreatObservables");
                 });
 
             modelBuilder.Entity("CoreApi.Domain.Klant", b =>

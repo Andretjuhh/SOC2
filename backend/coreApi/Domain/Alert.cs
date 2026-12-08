@@ -7,6 +7,17 @@ public class Alert
     public string Severity { get; set; } = string.Empty; //Critical, High, Medium, Low
     public string AffectedAsset { get; set; } = string.Empty; //Eigenaar
 
+    public string? SourceIp { get; set; }
+
+    public int ThreatScore { get; set; }
+
+    public DateTime? ThreatCheckedAt { get; set; }
+
+    public int? ThreatProviderConfidenceScore { get; set; }
+
+    public string? ThreatProvider { get; set; }
+
+    public ICollection<AlertThreatObservable> ThreatObservables { get; set; } = new List<AlertThreatObservable>();
 
     public Guid KlantID { get; set; }
     public Klant Klant { get; set; } = null!;

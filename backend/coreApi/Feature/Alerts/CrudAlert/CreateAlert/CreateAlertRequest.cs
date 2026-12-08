@@ -1,3 +1,5 @@
+using CoreApi.Features.Alerts.ThreatIntelligence;
+
 namespace CoreApi.Features.Alerts.CreateAlert;
 
 public sealed record CreateAlertRequest(
@@ -6,7 +8,10 @@ public sealed record CreateAlertRequest(
     string AffectedAsset,
     DateTime DetectionTime,
     DateTime? ClosedTime = null,
-    Guid? KlantId = null)
+    string? SourceIp = null,
+    Guid? KlantId = null,
+    IReadOnlyList<ThreatObservableInput>? Observables = null,
+    AlertMetadataInput? Metadata = null)
 {
     public string? Valideer()
     {
@@ -24,7 +29,22 @@ public sealed record CreateAlertRequest(
             return "Vul een geldige detectietijd in.";
         if (ClosedTime.HasValue && ClosedTime.Value < DetectionTime)
             return "De sluitingstijd mag niet vóór de detectietijd liggen.";
+        var observableCount = (Observables?.Count ?? 0)
+            + (Metadata?.Observables?.Count ?? 0)
+            + (string.IsNullOrWhiteSpace(SourceIp) ? 0 : 1)
+            + (string.IsNullOrWhiteSpace(Metadata?.SourceIp) ? 0 : 1);
+        if (observableCount > 100)
+            return "Een alert mag maximaal 100 observables bevatten.";
+        if (SourceIp?.Length > 256 || Metadata?.SourceIp?.Length > 256)
+            return "Een observable mag maximaal 256 tekens bevatten.";
+        if (Observables?.Any(value => value is null || string.IsNullOrWhiteSpace(value.Value) || value.Value.Trim().Length > 256) == true
+            || Metadata?.Observables?.Any(value => value is null || string.IsNullOrWhiteSpace(value.Value) || value.Value.Trim().Length > 256) == true)
+            return "Elke observable moet een waarde van maximaal 256 tekens bevatten.";
 
         return null;
     }
 }
+
+public sealed record AlertMetadataInput(
+    string? SourceIp = null,
+    IReadOnlyList<ThreatObservableInput>? Observables = null);
