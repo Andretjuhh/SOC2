@@ -14,6 +14,8 @@ import AppLayout from './layouts/AppLayout'
 import RequireLogin from './layouts/RequireLogin'
 
 import AlertsProvider from './features/alerts/state/AlertsProvider'
+import PaginaFoutGrens from './components/PaginaFoutGrens'
+import { NietGevonden } from './components/StatusMelding'
 
 function AppRoutes({ query, onQueryChange }) {
   return (
@@ -25,7 +27,7 @@ function AppRoutes({ query, onQueryChange }) {
 
       <Route element={<RequireLogin />}>
         <Route element={<AlertsProvider query={query}><Outlet /></AlertsProvider>}>
-          <Route element={<AppLayout query={query} onQueryChange={onQueryChange}><Outlet /></AppLayout>}>
+          <Route element={<AppLayout query={query} onQueryChange={onQueryChange}><PaginaFoutGrens><Outlet /></PaginaFoutGrens></AppLayout>}>
             <Route path="/overview" element={<OverviewPage />} />
             <Route path="/alerts" element={<AlertsPage query={query} onQueryChange={onQueryChange} />} />
             <Route path="/activity" element={<ActivityPage />} />
@@ -33,6 +35,8 @@ function AppRoutes({ query, onQueryChange }) {
             <Route path="/tickets" element={<TicketPage />} />
             <Route path="/gebruikers" element={<GebruikersPage />} />
             <Route path="/cases" element={<CasesPage />} />
+            {/* Onbekende URL binnen de app */}
+            <Route path="*" element={<NietGevonden />} />
           </Route>
         </Route>
       </Route>

@@ -6,6 +6,7 @@ import Venster from '../tickets/Venster'
 import { CASE_STATUSSEN, caseStatusLabel } from './caseLabels'
 import { PRIORITEIT_STIJL, formatDatumTijd, statusLabel } from '../tickets/ticketLabels'
 import styles from '../tickets/TicketPage.module.css'
+import { Laadfout } from '../../components/StatusMelding'
 
 const DOSSIERVELDEN = ['status', 'rootCause']
 
@@ -96,7 +97,7 @@ function CaseDetailDialog({ caseId, onClose, onGewijzigd, onOpenTicket, ververs 
           <button type="button" className={styles.sluit} onClick={onClose} aria-label="Details sluiten">×</button>
         </header>
 
-        {laadFout && <p className={styles.fout} role="alert">{laadFout}</p>}
+        {laadFout && !zaak && <Laadfout compact detail={laadFout} onOpnieuw={herlaad} />}
 
         {zaak && (
           <>

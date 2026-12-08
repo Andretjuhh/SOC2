@@ -8,6 +8,7 @@ import {
   PRIORITEIT_STIJL, STATUSSEN, categorieLabel, formatDatumTijd, initialen, statusLabel,
 } from '../features/tickets/ticketLabels'
 import styles from '../features/tickets/TicketPage.module.css'
+import { Laadfout } from '../components/StatusMelding'
 
 const ALLE = 'Alle'
 
@@ -149,7 +150,7 @@ function TicketPage() {
                   </tr>
                 ))}
                 {loading && <tr><td className="empty-state" colSpan="7">Tickets laden…</td></tr>}
-                {!loading && error && <tr><td className="empty-state" colSpan="7">{error}</td></tr>}
+                {!loading && error && <tr><td colSpan="7"><Laadfout compact detail={error} onOpnieuw={herlaad} /></td></tr>}
                 {!loading && !error && gefilterd.length === 0 && (
                   <tr>
                     <td className="empty-state" colSpan="7">

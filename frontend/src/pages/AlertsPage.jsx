@@ -4,6 +4,7 @@ import SessionContext from '../features/auth/SessionContext'
 import useAlertData from '../features/alerts/state/useAlertData'
 import AlertClaimAction from '../features/alerts/ownership/AlertClaimAction'
 import CreateTicketDialog from '../features/tickets/CreateTicketDialog'
+import { Laadfout } from '../components/StatusMelding'
 
 const chartPoints = '0,118 40,108 80,112 120,78 160,88 200,62 240,74 280,44 320,56 360,30 400,48 440,37 480,55 520,23 560,39 600,15'
 const priorities = ['Critical', 'High', 'Medium', 'Low']
@@ -47,6 +48,8 @@ function AlertsPage({ query, onQueryChange }) {
   const [customers, setCustomers] = useState([])
   const [ownCustomerId, setOwnCustomerId] = useState('')
   const [page, setPage] = useState(1)
+  // Telt op bij "Opnieuw proberen", zodat de alerts opnieuw worden opgehaald
+  const [laadPoging, setLaadPoging] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -110,6 +113,7 @@ function AlertsPage({ query, onQueryChange }) {
         setTotalCount(payload.totalCount)
         setCustomers(Array.isArray(payload.customers) ? payload.customers : [])
         setOwnCustomerId(payload.ownCustomerId ?? '')
+        setError('')
         setPage((currentPage) => Math.min(currentPage, Math.max(1, Math.ceil(payload.totalCount / 100))))
         hasLoaded = true
       } catch (requestError) {
@@ -136,7 +140,7 @@ function AlertsPage({ query, onQueryChange }) {
       window.clearInterval(pollingId)
       requestController?.abort()
     }
-  }, [priorityFilter, statusFilter, dateRange, sortOrder, customerFilter, query, page])
+  }, [priorityFilter, statusFilter, dateRange, sortOrder, customerFilter, query, page, laadPoging])
 
   const filteredAlerts = alerts
 
@@ -334,7 +338,7 @@ function AlertsPage({ query, onQueryChange }) {
               {isLoading ? (
                 <tr><td className="empty-state" colSpan="8" role="status">Loading alerts…</td></tr>
               ) : error ? (
-                <tr><td className="empty-state error-state" colSpan="8" role="alert">{error}</td></tr>
+                <tr><td colSpan="8"><Laadfout compact detail={error} onOpnieuw={() => setLaadPoging((poging) => poging + 1)} /></td></tr>
               ) : filteredAlerts.map((alert) => {
                 const priority = enumLabel(alert.priority, priorities)
                 const status = enumLabel(alert.status, statuses)

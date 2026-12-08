@@ -10,6 +10,7 @@ import { CASE_STATUSSEN, caseStatusLabel } from '../features/cases/caseLabels'
 import { PRIORITEIT_STIJL, formatDatumTijd, statusLabel } from '../features/tickets/ticketLabels'
 import styles from '../features/tickets/TicketPage.module.css'
 import kaartStyles from '../features/cases/CasesPage.module.css'
+import { Laadfout } from '../components/StatusMelding'
 
 const ALLE = 'Alle'
 // Zoveel tickets tonen we per blok; de rest staat in het casedossier
@@ -18,9 +19,9 @@ const MAX_TICKETS_IN_KAART = 4
 function CasesPage() {
   const { cases, loading: casesLaden, error: casesFout, herlaad: herlaadCases } = useCases()
   // De tickets per case halen we uit de ticketlijst: elk ticket weet zelf bij welke case het hoort
-  const { tickets, loading: ticketsLaden, herlaad: herlaadTickets } = useTickets()
+  const { tickets, loading: ticketsLaden, error: ticketsFout, herlaad: herlaadTickets } = useTickets()
   const loading = casesLaden || ticketsLaden
-  const error = casesFout
+  const error = casesFout || ticketsFout
   const [statusFilter, setStatusFilter] = useState(ALLE)
   const [zoekterm, setZoekterm] = useState('')
   // De geopende case en het geopende ticket staan in de URL (?case=3&ticket=17),
@@ -129,7 +130,7 @@ function CasesPage() {
           </div>
 
           {loading && <p className={kaartStyles.leeg}>Cases laden…</p>}
-          {!loading && error && <p className={kaartStyles.leeg}>{error}</p>}
+          {!loading && error && <Laadfout compact detail={error} onOpnieuw={herlaad} />}
           {!loading && !error && gefilterd.length === 0 && (
             <p className={kaartStyles.leeg}>
               {cases.length === 0

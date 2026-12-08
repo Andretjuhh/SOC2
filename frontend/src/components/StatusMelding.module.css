@@ -1,0 +1,107 @@
+/* Zelfde kaartstijl als "Wachten op toegang" en MFA (Mfa.css), zodat meldingen overal herkenbaar zijn (US-16) */
+.kaart {
+  display: flex;
+  width: min(100%, 440px);
+  margin: 48px auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: center;
+}
+
+/* Kleinere variant binnen een tabel, paneel of venster */
+.compact {
+  width: 100%;
+  margin: 12px auto;
+  padding: 20px 18px 16px;
+  border-style: dashed;
+}
+
+.code {
+  color: #f0b879;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+
+.titel {
+  margin: 0;
+  color: #f0f0f6;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+
+.compact .titel {
+  font-size: 15px;
+}
+
+.tekst {
+  max-width: 360px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.detail {
+  margin: 0;
+  color: var(--subtle, #6f7385);
+  font-size: 11px;
+}
+
+.acties {
+  display: grid;
+  width: 100%;
+  max-width: 300px;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+/* Knoppen gelijk aan .mfa-knop en .mfa-terug */
+.knop,
+.knopSecundair {
+  display: inline-flex;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.knop {
+  border: 1px solid #6259c4;
+  color: #f3f2fb;
+  background: linear-gradient(145deg, #6358d9, #4a41b0);
+}
+
+.knop:hover {
+  filter: brightness(1.12);
+}
+
+.knopSecundair {
+  border: 1px solid var(--border);
+  color: #c4c6d2;
+  background: transparent;
+  font-weight: 500;
+}
+
+.knopSecundair:hover {
+  border-color: #34364a;
+  color: #f0f0f6;
+  background: #1b1e29;
+}
+
+.knop:focus-visible,
+.knopSecundair:focus-visible {
+  outline: 2px solid #d88a47;
+  outline-offset: 2px;
+}
