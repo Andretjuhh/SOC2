@@ -62,17 +62,27 @@ function useSleepbaar() {
 // Los: een native <dialog> (focusbeheer, Escape en een backdrop).
 // Ingebed: een paneel binnen de werkruimte, zodat case en ticket naast elkaar open kunnen staan.
 // In beide gevallen te verslepen aan de kopregel.
-function Venster({ ingebed = false, labelId, onClose, children }) {
+// Vast: een gewoon paneel naast de ticketlijst (US-16, lijst + detail).
+function Venster({ ingebed = false, vast = false, labelId, onClose, children }) {
   const dialogRef = useRef(null)
   const { stijl, handlers } = useSleepbaar()
   const { laag, naarVoren } = useVooraan()
 
   useEffect(() => {
-    if (ingebed) return undefined
+    if (ingebed || vast) return undefined
     const dialog = dialogRef.current
     if (dialog && !dialog.open) dialog.showModal()
     return () => dialog?.close()
-  }, [ingebed])
+  }, [ingebed, vast])
+
+  // US-16: vast detailpaneel naast de ticketlijst (geen venster, niet versleepbaar)
+  if (vast) {
+    return (
+      <section className={styles.detailVast} aria-labelledby={labelId}>
+        {children}
+      </section>
+    )
+  }
 
   if (ingebed) {
     return (

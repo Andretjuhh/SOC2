@@ -22,18 +22,18 @@
 
 .kaart:hover,
 .kaart:focus-visible {
-  border-color: #3a3e52;
+  border-color: var(--border-strong);
   outline: none;
 }
 
 .kaartActief {
-  border-color: #d88a47;
+  border-color: var(--primary);
 }
 
-.critical { border-top-color: #ec707d; }
-.high { border-top-color: #efa15d; }
-.medium { border-top-color: #e6bf63; }
-.low { border-top-color: #6c8ce6; }
+.critical { border-top-color: var(--danger-text); }
+.high { border-top-color: var(--primary-text); }
+.medium { border-top-color: var(--caution-text); }
+.low { border-top-color: var(--primary-text); }
 
 .kaartKop {
   display: flex;
@@ -52,7 +52,7 @@
 .kaartInfo {
   margin: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .tickets {
@@ -75,19 +75,19 @@
   border-radius: 6px;
   background: var(--panel-raised);
   color: inherit;
-  font-size: 12px;
+  font-size: 13px;
   text-decoration: none;
 }
 
 .ticket:hover {
-  border-color: #3a3e52;
+  border-color: var(--border-strong);
 }
 
 .ticketTitel {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: #c4c6d2;
+  color: var(--text);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -95,26 +95,26 @@
 .meer {
   padding: 2px 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .kaartVoet {
   margin-top: auto;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .leeg {
   padding: 32px 18px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   text-align: center;
 }
 
 .ticketStatus {
   flex-shrink: 0;
   padding: 1px 6px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 /* De ticketregel is een knop: opent het ticketvenster op deze pagina */

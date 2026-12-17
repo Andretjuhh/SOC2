@@ -7,36 +7,40 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
 }
 
 .kop h1 {
   margin: 0;
   color: var(--text);
-  font-size: 22px;
-  font-weight: 600;
+  font-size: var(--fs-pagina);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .kop p {
   margin: 6px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-tekst);
 }
 
 .knop {
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: #c4c6d2;
+  white-space: nowrap;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
   background: var(--panel);
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-tekst);
+  font-weight: 500;
 }
 
 .knop:hover:not(:disabled) {
-  border-color: #3a3e52;
+  border-color: var(--border-strong);
 }
 
 .knop:disabled {
@@ -71,23 +75,23 @@
 .aantal {
   margin-left: 6px;
   color: var(--subtle);
-  font-size: 10px;
-}
-
-.zoek {
-  width: 240px;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--text);
-  background: var(--panel-raised);
-  font: inherit;
   font-size: 12px;
 }
 
+.zoek {
+  width: 260px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--panel);
+  font: inherit;
+  font-size: var(--fs-tekst);
+}
+
 .zoek:focus {
-  border-color: #d88a47;
+  border-color: var(--primary);
   outline: none;
 }
 
@@ -105,13 +109,13 @@
 }
 
 .actief td {
-  background: #1d1a1c;
+  background: var(--panel-raised);
 }
 
 .nummer {
-  color: #f0b879;
+  color: var(--primary-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -120,26 +124,26 @@
   padding: 3px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
 .statusOpen {
-  border-color: #2f4a7a;
-  color: #9db9f2;
-  background: #151d2e;
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+  background: var(--primary-soft);
 }
 
 .statusInBehandeling {
-  border-color: #5c4030;
-  color: #f2c99d;
-  background: #30241e;
+  border-color: var(--caution-border);
+  color: var(--caution-text);
+  background: var(--caution-soft);
 }
 
 .statusAfgerond {
-  border-color: #245446;
-  color: #7fd9bf;
-  background: #12261f;
+  border-color: var(--success-border);
+  color: var(--success-text);
+  background: var(--success-soft);
 }
 
 .persoon {
@@ -155,11 +159,11 @@
   height: 22px;
   flex: none;
   place-items: center;
-  border: 1px solid #d88a47;
+  border: 1px solid var(--primary);
   border-radius: 50%;
-  color: #ffe0bd;
-  background: #493020;
-  font-size: 9px;
+  color: var(--primary-text);
+  background: var(--primary-soft);
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -171,7 +175,7 @@
 .gebruikersnaam {
   color: var(--muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 /* Detailvenster (zelfde stijl als het ticketformulier bij Claim) */
@@ -184,11 +188,11 @@
   border-radius: 10px;
   color: var(--text);
   background: var(--panel);
-  box-shadow: 0 24px 60px rgb(0 0 0 / 55%);
+  box-shadow: 0 24px 60px rgb(15 23 42 / 55%);
 }
 
 .detail::backdrop {
-  background: rgb(5 6 10 / 70%);
+  background: rgb(15 23 42 / 70%);
 }
 
 .detailInhoud {
@@ -240,8 +244,8 @@
   padding: 3px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  color: #c4c6d2;
-  font-size: 11px;
+  color: var(--text);
+  font-size: 13px;
 }
 
 .gegevens {
@@ -258,7 +262,7 @@
 .sectie h3 {
   margin: 0 0 5px;
   color: var(--subtle);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -267,7 +271,7 @@
 .gegeven dd {
   margin: 0;
   color: var(--text);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .sectie {
@@ -276,8 +280,8 @@
 
 .tekst {
   margin: 0;
-  color: #c4c6d2;
-  font-size: 12px;
+  color: var(--text);
+  font-size: 13px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -286,7 +290,7 @@
 .leeg {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .tijdlijn {
@@ -309,7 +313,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #d88a47;
+  background: var(--primary);
   content: "";
 }
 
@@ -317,7 +321,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .tijdlijnKop strong {
@@ -326,21 +330,21 @@
 
 .tijdlijnKop time {
   color: var(--subtle);
-  font-size: 11px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
 .tijdlijn p {
   margin: 3px 0;
-  color: #c4c6d2;
-  font-size: 12px;
+  color: var(--text);
+  font-size: 13px;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
 .door {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 /* Knoppen in de kop */
@@ -350,13 +354,15 @@
 }
 
 .knopNieuw {
-  border-color: #d88a47;
-  color: #ffe0bd;
-  background: #493020;
+  border-color: var(--primary);
+  color: #ffffff;
+  background: var(--primary);
+  font-weight: 600;
 }
 
 .knopNieuw:hover:not(:disabled) {
-  border-color: #f0a865;
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
 }
 
 .succes .melderSluit {
@@ -378,7 +384,7 @@
   color: var(--muted);
   background: transparent;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -386,7 +392,7 @@
 
 .hint {
   color: var(--subtle);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .formulier {
@@ -399,7 +405,7 @@
   display: grid;
   gap: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .veld input,
@@ -412,7 +418,7 @@
   color: var(--text);
   background: var(--panel-raised);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .veld textarea {
@@ -423,7 +429,7 @@
 .veld input:focus,
 .veld select:focus,
 .veld textarea:focus {
-  border-color: #d88a47;
+  border-color: var(--primary);
   outline: none;
 }
 
@@ -432,12 +438,12 @@
 }
 
 .knopAfronden {
-  border-color: #245446;
-  color: #7fd9bf;
+  border-color: var(--success-soft);
+  color: var(--success-text);
 }
 
 .knopAfronden:hover:not(:disabled) {
-  border-color: #2f6e5b;
+  border-color: var(--success-border);
 }
 
 .fout,
@@ -445,60 +451,60 @@
   margin: 0;
   padding: 8px 10px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
 .fout {
-  border: 1px solid #6b2f35;
-  color: #f2a7ad;
-  background: #2a1417;
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+  background: var(--panel-raised);
 }
 
 .succes {
-  border: 1px solid #245446;
-  color: #7fd9bf;
-  background: #12261f;
+  border: 1px solid var(--success-soft);
+  color: var(--success-text);
+  background: var(--panel-raised);
 }
 
 /* Cases (FR-05) */
 .statusInOnderzoek {
-  border-color: #5c4030;
-  color: #f2c99d;
-  background: #30241e;
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+  background: var(--border-soft);
 }
 
 .statusAfgesloten {
-  border-color: #245446;
-  color: #7fd9bf;
-  background: #12261f;
+  border-color: var(--success-soft);
+  color: var(--success-text);
+  background: var(--panel-raised);
 }
 
 /* Afgeleid uit CaseID: klikbaar naar het casedossier */
 .caseBadge {
   padding: 3px 8px;
-  border: 1px solid #4a3a7a;
+  border: 1px solid var(--primary-border);
   border-radius: 999px;
-  color: #c7b8f5;
-  background: #1e1833;
-  font-size: 11px;
+  color: var(--primary-text);
+  background: var(--border-soft);
+  font-size: 13px;
   text-decoration: none;
 }
 
 .caseBadge:hover {
-  border-color: #6a55b0;
+  border-color: var(--primary);
 }
 
 .caseKlein {
   display: block;
   margin-top: 4px;
-  color: #c7b8f5;
-  font-size: 11px;
+  color: var(--primary-text);
+  font-size: 13px;
 }
 
 .knopPromoveer {
-  border-color: #4a3a7a;
-  color: #c7b8f5;
+  border-color: var(--primary-border);
+  color: var(--primary-text);
 }
 
 .knoppenRij {
@@ -532,7 +538,7 @@
   border-radius: 6px;
   color: var(--muted);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   transition: background 0.15s, color 0.15s;
 }
 
@@ -541,13 +547,13 @@
 }
 
 .keuze label:has(input:checked) {
-  color: #c7b8f5;
-  background: #1e1833;
-  box-shadow: inset 0 0 0 1px #4a3a7a;
+  color: var(--primary-text);
+  background: var(--border-soft);
+  box-shadow: inset 0 0 0 1px var(--primary-border);
 }
 
 .keuze label:has(input:focus-visible) {
-  outline: 2px solid #d88a47;
+  outline: 2px solid var(--primary);
   outline-offset: 1px;
 }
 
@@ -576,14 +582,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .ticketLijstTitel {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: #c4c6d2;
+  color: var(--text);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -591,7 +597,7 @@
 .subkop {
   margin: 8px 0 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -621,7 +627,7 @@
 }
 
 .werkruimte::backdrop {
-  background: rgb(5 6 10 / 70%);
+  background: rgb(15 23 42 / 70%);
 }
 
 .werkruimteRaster {
@@ -639,7 +645,7 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--panel);
-  box-shadow: 0 24px 60px rgb(0 0 0 / 55%);
+  box-shadow: 0 24px 60px rgb(15 23 42 / 55%);
 }
 
 /* Versleepbare vensters: pak ze bij de kopregel.
@@ -669,7 +675,7 @@
 /* Donkere scrollbalk in de vensters, passend bij het thema */
 .detail,
 .paneel {
-  scrollbar-color: #3a3e52 transparent;
+  scrollbar-color: var(--border-strong) transparent;
   scrollbar-width: thin;
 }
 
@@ -683,7 +689,7 @@
   color: var(--text);
   background: var(--panel-raised);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .klantNaam {
@@ -693,4 +699,284 @@
   font-weight: 400;
   opacity: 0.65;
   white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------
+   US-16: lijst + detailpaneel (ontwerp optie C), alleen voor de ticketpagina.
+   Eigen klassen, zodat de casespagina (die dit bestand ook gebruikt) niet verandert.
+   ------------------------------------------------------------------ */
+.splitIndeling {
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ruimte-4);
+}
+
+.splitLijst {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-groot);
+  background: var(--panel);
+  box-shadow: var(--schaduw);
+}
+
+.splitWerkbalk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-2);
+}
+
+.splitZoek {
+  flex: 1 1 260px;
+  max-width: 400px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--panel);
+  font: inherit;
+  font-size: var(--fs-tekst);
+}
+
+.filter {
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--panel);
+  font: inherit;
+  font-size: var(--fs-tekst);
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items li + li {
+  border-top: 1px solid var(--border-soft);
+}
+
+.item {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: var(--ruimte-3);
+  padding: 12px 16px;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  box-shadow: inset 3px 0 0 transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.item:hover {
+  background: var(--panel-raised);
+}
+
+.itemActief,
+.itemActief:hover {
+  background: var(--primary-soft);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.item:focus-visible {
+  outline-offset: -2px;
+}
+
+.prioBol {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 6px;
+  border-radius: 50%;
+}
+
+.itemTekst {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+}
+
+.itemTitel {
+  overflow: hidden;
+  font-size: var(--fs-tekst);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemMeta {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-klein);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemMeta .nummer {
+  color: var(--muted);
+  font-size: var(--fs-klein);
+}
+
+.itemRechts {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  gap: 3px;
+  font-size: var(--fs-klein);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tekstOpen { color: var(--primary-text); }
+.tekstInBehandeling { color: var(--caution-text); }
+.tekstAfgerond { color: var(--success-text); }
+.prioKritiek { color: var(--danger-text); }
+.prioHoog { color: var(--warning-text); }
+.prioMidden { color: var(--caution-text); }
+.prioLaag { color: var(--info); }
+
+.lijstLeeg {
+  margin: 0;
+  padding: 24px 16px;
+  color: var(--muted);
+}
+
+.lijstVoet {
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--muted);
+  font-size: var(--fs-klein);
+}
+
+.detailVast {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-groot);
+  background: var(--panel);
+  box-shadow: var(--schaduw);
+}
+
+.detailVast .detailInhoud {
+  gap: var(--ruimte-5);
+  padding: var(--ruimte-5);
+}
+
+.detailVast .detailHeader h2 {
+  font-size: var(--fs-titel);
+  font-weight: 700;
+}
+
+.detailVast .gegevens {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--ruimte-4) var(--ruimte-5);
+  padding: var(--ruimte-4);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--page);
+}
+
+.detailVast .gegeven dt,
+.detailVast .sectie h3 {
+  color: var(--muted);
+  font-size: var(--fs-klein);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.detailVast .gegeven dd {
+  font-size: var(--fs-tekst);
+}
+
+.detailLeeg {
+  display: grid;
+  min-height: 240px;
+  place-items: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-groot);
+  color: var(--muted);
+}
+
+/* Smaller scherm: detail onder de lijst */
+@media (max-width: 1099px) {
+  .splitIndeling {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* US-16: gekoppelde tickets in een case als duidelijke, klikbare kaartjes */
+.ticketKaart {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--ruimte-3);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--panel);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.ticketKaart:hover {
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+}
+
+.ticketKaart:hover .ticketKaartPijl {
+  color: var(--primary);
+  transform: translateX(2px);
+}
+
+.ticketKaart .prioBol {
+  margin-top: 0;
+}
+
+.ticketKaartTekst {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.ticketKaartTitel {
+  overflow: hidden;
+  font-size: var(--fs-tekst);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticketKaartMeta {
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: var(--fs-klein);
+}
+
+.ticketKaartPijl {
+  flex: none;
+  color: var(--subtle);
+  font-size: 20px;
+  line-height: 1;
+  transition: transform 0.15s, color 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticketKaart,
+  .ticketKaartPijl {
+    transition: none;
+  }
 }

@@ -1,5 +1,6 @@
 import '../styles/App.css'
 import '../features/alerts/main.css'
+import '../styles/thema.css'
 import Sidebar from './Sidebar.jsx'
 import Topbar from './Topbar.jsx'
 
@@ -21,4 +22,4 @@ function AppLayout (props) {
     )
 }
 
-export default AppLayout
+export default AppLayout

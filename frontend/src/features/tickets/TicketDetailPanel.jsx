@@ -39,7 +39,7 @@ function Gegeven({ label, children }) {
   )
 }
 
-function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false }) {
+function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false, vast = false }) {
   const gebruiker = useContext(SessionContext)
   const magSchrijven = gebruiker?.rechten?.includes('tickets.schrijven')
   const { historie, loading, error } = useTicketHistorie(ticket.ticketID, ticket.laatstGewijzigdOp)
@@ -47,14 +47,14 @@ function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false }) {
 
 
   return (
-    <Venster ingebed={ingebed} labelId="ticket-detail-titel" onClose={onClose}>
+    <Venster ingebed={ingebed} vast={vast} labelId="ticket-detail-titel" onClose={onClose}>
       <div className={styles.detailInhoud}>
       <header className={styles.detailHeader}>
         <div>
           <span className={styles.nummer}>{ticket.ticketNummer}</span>
           <h2 id="ticket-detail-titel">{ticket.titel}</h2>
         </div>
-        <button type="button" className={styles.sluit} onClick={onClose} aria-label="Details sluiten">×</button>
+        {!vast && <button type="button" className={styles.sluit} onClick={onClose} aria-label="Details sluiten">×</button>}
       </header>
 
       <div className={styles.badges}>
@@ -71,6 +71,7 @@ function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false }) {
       </div>
 
       <dl className={styles.gegevens}>
+        {ticket.klantNaam && <Gegeven label="Klant">{ticket.klantNaam}</Gegeven>}
         <Gegeven label="Geclaimd door">
           <span className={styles.persoon}>
             <span className={styles.avatar} aria-hidden="true">{initialen(ticket.aangemaaktDoorNaam)}</span>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
+import ThemaKnop from '../features/thema/ThemaKnop'
 
 function Topbar({ query, onQueryChange }) {
   const [gebruikersnaam, setGebruikersnaam] = useState('')
@@ -43,6 +44,7 @@ function Topbar({ query, onQueryChange }) {
             onChange={(event) => onQueryChange(event.target.value)}
           />
         </label>
+        <ThemaKnop />
         <button className="icon-button notification-button" type="button" aria-label="Notifications">
           <Icon name="bell" />
           <span className="notification-dot" />
@@ -59,4 +61,4 @@ function Topbar({ query, onQueryChange }) {
   )
 }
 
-export default Topbar
+export default Topbar

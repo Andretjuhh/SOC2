@@ -22,15 +22,15 @@
 }
 
 .code {
-  color: #f0b879;
+  color: var(--primary-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.5px;
 }
 
 .titel {
   margin: 0;
-  color: #f0f0f6;
+  color: var(--text-strong);
   font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.4px;
@@ -44,14 +44,14 @@
   max-width: 360px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
 .detail {
   margin: 0;
-  color: var(--subtle, #6f7385);
-  font-size: 11px;
+  color: var(--subtle, var(--subtle));
+  font-size: 13px;
 }
 
 .acties {
@@ -72,15 +72,15 @@
   border-radius: 7px;
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
 }
 
 .knop {
-  border: 1px solid #6259c4;
-  color: #f3f2fb;
-  background: linear-gradient(145deg, #6358d9, #4a41b0);
+  border: 1px solid var(--primary);
+  color: #ffffff;
+  background: linear-gradient(145deg, var(--primary), var(--primary));
 }
 
 .knop:hover {
@@ -89,19 +89,19 @@
 
 .knopSecundair {
   border: 1px solid var(--border);
-  color: #c4c6d2;
+  color: var(--text);
   background: transparent;
   font-weight: 500;
 }
 
 .knopSecundair:hover {
-  border-color: #34364a;
-  color: #f0f0f6;
-  background: #1b1e29;
+  border-color: var(--border-strong);
+  color: var(--text-strong);
+  background: var(--border-soft);
 }
 
 .knop:focus-visible,
 .knopSecundair:focus-visible {
-  outline: 2px solid #d88a47;
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }

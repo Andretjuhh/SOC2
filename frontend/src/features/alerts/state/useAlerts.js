@@ -166,6 +166,8 @@ export default function useAlerts(query, now) {
           severity: alert.severity,
           affectedAsset: alert.target,
           detectionTime: new Date().toISOString(),
+          // US-05: de generator kan een klant meegeven; zonder klant kiest de backend de primaire klant
+          ...(alert.klantId ? { klantId: alert.klantId } : {}),
         }),
       })
 

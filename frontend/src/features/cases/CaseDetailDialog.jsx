@@ -130,12 +130,26 @@ function CaseDetailDialog({ caseId, onClose, onGewijzigd, onOpenTicket, ververs 
                 <ul className={styles.ticketLijst}>
                   {zaak.tickets.map((ticket) => (
                     <li key={ticket.ticketID}>
-                      {/* Opent het ticketvenster boven op deze case */}
-                      <button type="button" className={`${styles.nummer} ${styles.linkKnop}`} onClick={() => onOpenTicket(ticket.ticketID)}>
-                        {ticket.ticketNummer}
+                      {/* US-16: de hele regel is klikbaar en opent het ticketvenster boven op deze case */}
+                      <button
+                        type="button"
+                        className={styles.ticketKaart}
+                        onClick={() => onOpenTicket(ticket.ticketID)}
+                        aria-label={`Ticket ${ticket.ticketNummer} openen: ${ticket.titel}`}
+                      >
+                        {ticket.prioriteit && (
+                          <span className={`${styles.prioBol} ${PRIORITEIT_STIJL[ticket.prioriteit]}-dot`} aria-hidden="true" />
+                        )}
+                        <span className={styles.ticketKaartTekst}>
+                          <span className={styles.ticketKaartTitel}>{ticket.titel}</span>
+                          <span className={styles.ticketKaartMeta}>
+                            {ticket.ticketNummer}
+                            {ticket.prioriteit && <> · {ticket.prioriteit}</>}
+                          </span>
+                        </span>
+                        <span className={`${styles.status} ${styles[`status${ticket.status}`]}`}>{statusLabel(ticket.status)}</span>
+                        <span className={styles.ticketKaartPijl} aria-hidden="true">›</span>
                       </button>
-                      <span className={styles.ticketLijstTitel}>{ticket.titel}</span>
-                      <span className={`${styles.status} ${styles[`status${ticket.status}`]}`}>{statusLabel(ticket.status)}</span>
                     </li>
                   ))}
                 </ul>
