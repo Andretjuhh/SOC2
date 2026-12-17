@@ -5,9 +5,12 @@ export default function useKlanten() {
   const [klanten, setKlanten] = useState([])
   const [isLaden, setIsLaden] = useState(true)
   const [fout, setFout] = useState('')
+  const [poging, setPoging] = useState(0)
 
   useEffect(() => {
     let ignore = false
+    setIsLaden(true)
+    setFout('')
 
     fetchKlanten()
       .then((data) => {
@@ -23,7 +26,8 @@ export default function useKlanten() {
     return () => {
       ignore = true
     }
-  }, [])
+  }, [poging])
 
-  return { klanten, isLaden, fout }
+  // herlaad: na een laadfout opnieuw proberen (#49)
+  return { klanten, isLaden, fout, herlaad: () => setPoging((p) => p + 1) }
 }

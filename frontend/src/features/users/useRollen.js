@@ -5,9 +5,12 @@ export default function useRollen() {
   const [rollen, setRollen] = useState([])
   const [isLaden, setIsLaden] = useState(true)
   const [fout, setFout] = useState('')
+  const [poging, setPoging] = useState(0)
 
   useEffect(() => {
     let ignore = false
+    setIsLaden(true)
+    setFout('')
 
     fetchRollen()
       .then((data) => {
@@ -23,7 +26,8 @@ export default function useRollen() {
     return () => {
       ignore = true
     }
-  }, [])
+  }, [poging])
 
-  return { rollen, isLaden, fout }
+  // herlaad: na een laadfout opnieuw proberen (#49)
+  return { rollen, isLaden, fout, herlaad: () => setPoging((p) => p + 1) }
 }

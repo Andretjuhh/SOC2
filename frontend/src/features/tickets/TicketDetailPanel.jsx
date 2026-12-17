@@ -7,6 +7,7 @@ import TicketBewerken from './TicketBewerken'
 import Venster from './Venster'
 import { PRIORITEIT_STIJL, categorieLabel, formatDatumTijd, initialen, statusLabel } from './ticketLabels'
 import styles from './TicketPage.module.css'
+import { Laadfout } from '../../components/StatusMelding'
 
 // Historie-regels die de backend zelf toevoegt (automatische statuscorrectie) hebben geen gebruiker
 const SYSTEEM_ID = '00000000-0000-0000-0000-000000000000'
@@ -15,9 +16,11 @@ function useTicketHistorie(ticketId, laatstGewijzigdOp) {
   const [historie, setHistorie] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [poging, setPoging] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
+    setLoading(true)
 
     fetchTicketHistorie(ticketId, controller.signal)
       .then((data) => { setHistorie(data); setError('') })
@@ -25,9 +28,9 @@ function useTicketHistorie(ticketId, laatstGewijzigdOp) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
 
     return () => controller.abort()
-  }, [ticketId, laatstGewijzigdOp])
+  }, [ticketId, laatstGewijzigdOp, poging])
 
-  return { historie, loading, error }
+  return { historie, loading, error, herlaad: () => setPoging((p) => p + 1) }
 }
 
 function Gegeven({ label, children }) {
@@ -42,7 +45,7 @@ function Gegeven({ label, children }) {
 function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false, vast = false }) {
   const gebruiker = useContext(SessionContext)
   const magSchrijven = gebruiker?.rechten?.includes('tickets.schrijven')
-  const { historie, loading, error } = useTicketHistorie(ticket.ticketID, ticket.laatstGewijzigdOp)
+  const { historie, loading, error, herlaad: herlaadHistorie } = useTicketHistorie(ticket.ticketID, ticket.laatstGewijzigdOp)
 
 
 
@@ -106,7 +109,7 @@ function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false, vast
       <section className={styles.sectie}>
         <h3>Historie</h3>
         {loading && <p className={styles.leeg}>Historie laden…</p>}
-        {!loading && error && <p className={styles.leeg}>{error}</p>}
+        {!loading && error && <Laadfout compact detail={error} onOpnieuw={herlaadHistorie} />}
         {!loading && !error && historie.length === 0 && <p className={styles.leeg}>Nog geen historie.</p>}
         {!loading && !error && historie.length > 0 && (
           <ol className={styles.tijdlijn}>

@@ -3,17 +3,21 @@ import { useNavigate } from 'react-router-dom'
 import { fetchGebruikers } from '../features/users/api/usersApi'
 import { PERMISSIONS } from '../features/users/roles'
 import useRollen from '../features/users/useRollen'
+import { Laadfout } from '../components/StatusMelding'
 
 export default function UserManagementPage() {
   const navigate = useNavigate()
-  const { rollen, isLaden: rollenLaden, fout: rollenFout } = useRollen()
+  const { rollen, isLaden: rollenLaden, fout: rollenFout, herlaad: herlaadRollen } = useRollen()
   const [users, setUsers] = useState([])
   const [selectedId, setSelectedId] = useState(null)
   const [isLaden, setIsLaden] = useState(true)
   const [laadFout, setLaadFout] = useState('')
+  const [poging, setPoging] = useState(0)
 
   useEffect(() => {
     let ignore = false
+    setIsLaden(true)
+    setLaadFout('')
 
     fetchGebruikers()
       .then((data) => {
@@ -33,7 +37,7 @@ export default function UserManagementPage() {
     return () => {
       ignore = true
     }
-  }, [])
+  }, [poging])
 
   const selected = users.find((user) => user.id === selectedId)
   const selectedRol = selected ? rollen.find((rol) => rol.naam === selected.rol) : null
@@ -59,7 +63,7 @@ export default function UserManagementPage() {
           </div>
 
           {isLaden && <p className="um-role-intro">Gebruikers laden...</p>}
-          {laadFout && <p className="field-error" role="alert">{laadFout}</p>}
+          {laadFout && <Laadfout compact detail={laadFout} onOpnieuw={() => setPoging((p) => p + 1)} />}
           {!isLaden && !laadFout && users.length === 0 && (
             <p className="um-role-intro">Er zijn nog geen gebruikers.</p>
           )}
@@ -128,7 +132,7 @@ export default function UserManagementPage() {
           </div>
 
           {rollenLaden && <p className="um-role-intro">Rollen laden...</p>}
-          {rollenFout && <p className="field-error" role="alert">{rollenFout}</p>}
+          {rollenFout && <Laadfout compact detail={rollenFout} onOpnieuw={herlaadRollen} />}
 
           {selected ? (
             <ul className="um-perms">

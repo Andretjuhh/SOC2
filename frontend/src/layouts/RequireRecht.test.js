@@ -10,6 +10,7 @@ const server = await createServer({ server: { middlewareMode: true, watch: null 
 after(() => server.close())
 const { default: RequireRecht } = await server.ssrLoadModule('/src/layouts/RequireRecht.jsx')
 const { default: SessionContext } = await server.ssrLoadModule('/src/features/auth/SessionContext.js')
+const { TEKST_GEEN_TOEGANG } = await server.ssrLoadModule('/src/components/StatusMelding.jsx')
 
 for (const [rol, rechten, beheerder] of [
   ['Geen toegang', [], false],
@@ -32,7 +33,7 @@ for (const [rol, rechten, beheerder] of [
           element(Routes, null, element(Route, { element: element(RequireRecht, controle) },
             element(Route, { path: url, element: element('h1', null, 'Toegestaan') }))))))
       assert.equal(html.includes('Toegestaan'), toegestaan, url)
-      assert.equal(html.includes('Je hebt geen rechten voor deze pagina.'), !toegestaan, url)
+      assert.equal(html.includes(TEKST_GEEN_TOEGANG), !toegestaan, url)
     }
   })
 }

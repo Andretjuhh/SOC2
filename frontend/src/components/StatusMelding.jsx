@@ -40,6 +40,15 @@ export function NietGevonden() {
   )
 }
 
+// Een opgevraagd item (gebruiker, ticket, case) bestaat niet (meer); met een knop terug naar het overzicht
+export function ItemNietGevonden({ titel, tekst, terugPad, terugTekst }) {
+  return (
+    <StatusMelding code="404" titel={titel} tekst={tekst}>
+      <Link className={styles.knop} to={terugPad}>{terugTekst}</Link>
+    </StatusMelding>
+  )
+}
+
 // #121 / UU4b: gegevens of een onderdeel van de pagina konden niet worden geladen.
 // onOpnieuw laadt alleen dit onderdeel opnieuw; detail is de technische melding (optioneel).
 export function Laadfout({ onOpnieuw, detail, compact = false }) {

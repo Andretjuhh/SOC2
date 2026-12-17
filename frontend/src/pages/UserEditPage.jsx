@@ -4,19 +4,25 @@ import { fetchGebruikers, updateGebruiker } from '../features/users/api/usersApi
 import GebruikerFormulier from '../features/users/GebruikerFormulier'
 import useRollen from '../features/users/useRollen'
 import useKlanten from '../features/users/useKlanten'
+import { ItemNietGevonden, Laadfout } from '../components/StatusMelding'
 
 export default function UserEditPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { rollen, isLaden: rollenLaden, fout: rollenFout } = useRollen()
-  const { klanten, isLaden: klantenLaden, fout: klantenFout } = useKlanten()
+  const { rollen, isLaden: rollenLaden, fout: rollenFout, herlaad: herlaadRollen } = useRollen()
+  const { klanten, isLaden: klantenLaden, fout: klantenFout, herlaad: herlaadKlanten } = useKlanten()
   const [gebruiker, setGebruiker] = useState(null)
   const [status, setStatus] = useState(null)
   const [isLaden, setIsLaden] = useState(true)
   const [isBezig, setIsBezig] = useState(false)
+  // #49: laden van de gebruiker apart van opslaan, zodat een laadfout een knop Opnieuw proberen krijgt
+  const [laadStatus, setLaadStatus] = useState(null)
+  const [poging, setPoging] = useState(0)
 
   useEffect(() => {
     let ignore = false
+    setIsLaden(true)
+    setLaadStatus(null)
 
     fetchGebruikers()
       .then((gebruikers) => {
@@ -25,11 +31,11 @@ export default function UserEditPage() {
         if (gevonden) {
           setGebruiker(gevonden)
         } else {
-          setStatus({ type: 'fout', tekst: 'Gebruiker niet gevonden.' })
+          setLaadStatus('niet-gevonden')
         }
       })
       .catch((error) => {
-        if (!ignore) setStatus({ type: 'fout', tekst: error.message })
+        if (!ignore) setLaadStatus(error.message)
       })
       .finally(() => {
         if (!ignore) setIsLaden(false)
@@ -38,7 +44,7 @@ export default function UserEditPage() {
     return () => {
       ignore = true
     }
-  }, [id])
+  }, [id, poging])
 
   async function handleSubmit(form) {
     const nieuw = {
@@ -87,10 +93,20 @@ export default function UserEditPage() {
 
       <section className="panel um-card um-narrow">
         {!klaarMetLaden && <p className="um-role-intro">Gebruiker laden...</p>}
-        {laadFout && <div className="form-status fout" role="alert">{laadFout}</div>}
+        {laadFout && (
+          <Laadfout compact detail={laadFout} onOpnieuw={() => { if (rollenFout) herlaadRollen(); if (klantenFout) herlaadKlanten() }} />
+        )}
 
-        {klaarMetLaden && !gebruiker && status && (
-          <div className="form-status fout" role="alert">{status.tekst}</div>
+        {klaarMetLaden && laadStatus === 'niet-gevonden' && (
+          <ItemNietGevonden
+            titel="Gebruiker niet gevonden"
+            tekst="Deze gebruiker bestaat niet (meer). Misschien is het account verwijderd of klopt de link niet."
+            terugPad="/usermanagement"
+            terugTekst="Terug naar gebruikersbeheer"
+          />
+        )}
+        {klaarMetLaden && laadStatus && laadStatus !== 'niet-gevonden' && (
+          <Laadfout compact detail={laadStatus} onOpnieuw={() => setPoging((p) => p + 1)} />
         )}
 
         {klaarMetLaden && gebruiker && !laadFout && (
