@@ -617,7 +617,7 @@
 }
 
 .alerts-panel {
-  overflow: hidden;
+  overflow: visible;
 }
 
 .alerts-heading {
@@ -694,7 +694,9 @@
 
 .alert-filters {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   padding: 14px 17px 11px;
 }
 
@@ -1015,7 +1017,7 @@
   }
 
   .alert-filters {
-    gap: 2px;
+    gap: 6px;
     padding-right: 8px;
     padding-left: 8px;
   }

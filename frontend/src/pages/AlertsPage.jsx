@@ -59,6 +59,7 @@ function AlertsPage({ query, onQueryChange }) {
   const [sortOrder, setSortOrder] = useState('newest')
   const [customerFilter, setCustomerFilter] = useState([])
   const [customers, setCustomers] = useState([])
+  const [customerSearch, setCustomerSearch] = useState('')
   const [ownCustomerId, setOwnCustomerId] = useState('')
   const [page, setPage] = useState(1)
   // Telt op bij "Opnieuw proberen", zodat de alerts opnieuw worden opgehaald
@@ -72,6 +73,21 @@ function AlertsPage({ query, onQueryChange }) {
     && customDateFrom > customDateTo
     ? 'The end date cannot be before the start date.'
     : ''
+  const allCustomersSelected = customerFilter.length === 0
+    || (customers.length > 0 && customers.every((customer) => customerFilter.includes(customer.id)))
+  const customerFilterLabel = allCustomersSelected
+    ? 'All customers'
+    : customerFilter.length === 1
+      ? customers.find((customer) => customer.id === customerFilter[0])?.name ?? '1 customer selected'
+      : `${customerFilter.length} customers selected`
+  const visibleCustomers = customers.filter((customer) =>
+    customer.name.toLowerCase().includes(customerSearch.trim().toLowerCase()))
+  const hasAppliedFilters = priorityFilter !== 'All events'
+    || statusFilter !== 'All statuses'
+    || Boolean(dateRange || customDateFrom || customDateTo)
+    || sortOrder !== 'newest'
+    || (customerFilter.length > 0 && !allCustomersSelected)
+    || Boolean(query.trim())
 
   function handleTicketAangemaakt() {
     claimAlert(alertVoorTicket.id)
@@ -205,134 +221,6 @@ function AlertsPage({ query, onQueryChange }) {
 
   return (
     <section id="activity">
-      <div className="date-range-controls" aria-label="Filter by date">
-        <select
-          className="date-range"
-          aria-label="Date range"
-          value={dateRange}
-          onChange={(event) => {
-            const nextRange = event.target.value
-            setDateRange(nextRange)
-            setError('')
-            if (nextRange !== 'custom') {
-              setCustomDateFrom('')
-              setCustomDateTo('')
-            }
-            setPage(1)
-          }}
-        >
-          <option value="">All dates</option>
-          <option value="1">Today (UTC)</option>
-          <option value="2">Last 2 days (UTC)</option>
-          <option value="7">Last 7 days (UTC)</option>
-          <option value="30">Last 30 days (UTC)</option>
-          <option value="custom">Custom range</option>
-        </select>
-        {dateRange === 'custom' && (
-          <>
-            <label className="date-range-field">
-              <span>From (UTC)</span>
-              <input
-                className="date-range-input"
-                type="date"
-                value={customDateFrom}
-                onChange={(event) => {
-                  setCustomDateFrom(event.target.value)
-                  setError('')
-                  setPage(1)
-                }}
-              />
-            </label>
-            <label className="date-range-field">
-              <span>To (UTC)</span>
-              <input
-                className="date-range-input"
-                type="date"
-                value={customDateTo}
-                onChange={(event) => {
-                  setCustomDateTo(event.target.value)
-                  setError('')
-                  setPage(1)
-                }}
-              />
-            </label>
-          </>
-        )}
-      </div>
-      {dateRangeError && <p className="date-range-error" role="alert">{dateRangeError}</p>}
-
-      <section className="metric-grid" aria-label="Security metrics">
-        <article className="metric-card">
-          <div className="metric-top"><span>Active alerts</span><span className="metric-icon alert-icon"><Icon name="shield" size={17} /></span></div>
-          <div className="metric-value">{totalCount}</div>
-          <div className="metric-foot">Alerts matching API filters</div>
-        </article>
-        <article className="metric-card">
-          <div className="metric-top"><span>Mean time to respond</span><span className="metric-icon time-icon"><Icon name="clock" size={17} /></span></div>
-          <div className="metric-value">18<span className="metric-unit">m</span> 42<span className="metric-unit">s</span><span className="metric-trend positive"><Icon name="arrow" size={13} /> 8%</span></div>
-          <div className="metric-foot">vs. 20m 19s previous period</div>
-        </article>
-        <article className="metric-card">
-          <div className="metric-top"><span>Events analyzed</span><span className="metric-icon events-icon"><Icon name="activity" size={17} /></span></div>
-          <div className="metric-value">1.28<span className="metric-unit">M</span><span className="metric-trend positive"><Icon name="arrow" size={13} /> 6.4%</span></div>
-          <div className="metric-foot">Across 16 connected data sources</div>
-        </article>
-        <article className="metric-card">
-          <div className="metric-top"><span>Assets protected</span><span className="metric-icon assets-icon"><Icon name="server" size={17} /></span></div>
-          <div className="metric-value">2,847 <span className="metric-trend neutral">98.6%</span></div>
-          <div className="metric-foot">Coverage across your organization</div>
-        </article>
-      </section>
-
-      <section className="insights-grid">
-        <article className="panel threat-panel">
-          <div className="panel-heading">
-            <div><h2>Threat activity</h2><p>Events detected over the last 24 hours</p></div>
-            <button className="panel-menu" type="button" aria-label="Threat activity options"><Icon name="more" /></button>
-          </div>
-          <div className="chart-legend"><span><i className="legend-dot detected" /> Detected events</span><span><i className="legend-dot investigated" /> Investigated</span></div>
-          <div className="chart-wrap" role="img" aria-label="Threat activity chart, showing detected events and investigations over the last 24 hours">
-            <div className="chart-y-labels"><span>400</span><span>300</span><span>200</span><span>100</span><span>0</span></div>
-            <svg className="activity-chart" viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor="#7468f0" stopOpacity=".24" />
-                  <stop offset="100%" stopColor="#7468f0" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path className="chart-gridline" d="M0 20H600M0 50H600M0 80H600M0 110H600M0 140H600" />
-              <polygon points={`0,140 ${chartPoints} 600,140`} fill="url(#chartFill)" />
-              <polyline points={chartPoints} fill="none" stroke="#8478ff" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-              <polyline points="0,132 40,128 80,133 120,118 160,121 200,108 240,115 280,99 320,110 360,88 400,103 440,92 480,105 520,78 560,91 600,70" fill="none" stroke="#39c6a5" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </div>
-          <div className="chart-x-labels"><span>12 AM</span><span>4 AM</span><span>8 AM</span><span>12 PM</span><span>4 PM</span><span>8 PM</span><span>Now</span></div>
-        </article>
-
-        <article className="panel breakdown-panel">
-          <div className="panel-heading"><div><h2>Alert breakdown</h2><p>By priority · loaded API results</p></div><button className="panel-menu" type="button" aria-label="Alert breakdown options"><Icon name="more" /></button></div>
-          <div className="severity-total"><strong>{alerts.length}</strong><span>Loaded alerts</span></div>
-          <div className="severity-bar" aria-label="Alert breakdown by priority">
-            {priorities.map((priority) => (
-              <span
-                className={`bar-${priority.toLowerCase()}`}
-                key={priority}
-                style={{ width: `${alerts.length ? severityCounts[priority] / alerts.length * 100 : 0}%` }}
-              />
-            ))}
-          </div>
-          <div className="severity-list">
-            {priorities.map((priority) => (
-              <div key={priority}>
-                <span><i className={`severity-dot ${priority.toLowerCase()}-dot`} />{priority}</span>
-                <strong>{severityCounts[priority]}</strong>
-                <small>{alerts.length ? `${(severityCounts[priority] / alerts.length * 100).toFixed(1)}%` : '0%'}</small>
-              </div>
-            ))}
-          </div>
-        </article>
-      </section>
-
       <section className="panel alerts-panel" id="alerts">
         {!realtimeConnected && (
           <p className="realtime-status" role="status" aria-live="polite">
@@ -345,9 +233,9 @@ function AlertsPage({ query, onQueryChange }) {
         </div>
         <div className="alert-filters" aria-label="Filter and sort alerts">
           <label className="alert-search">
-            <span className="visually-hidden">Search alerts by content</span>
             <input
               type="search"
+              aria-label="Search alerts by content"
               value={query}
               onChange={(event) => {
                 setPage(1)
@@ -356,59 +244,160 @@ function AlertsPage({ query, onQueryChange }) {
               placeholder="Search alerts by title, IP, asset, or customer"
             />
           </label>
-          {['All events', ...priorities].map((filter) => (
-            <button
-              className={`filter-chip${priorityFilter === filter ? ' selected' : ''}`}
-              key={filter}
-              onClick={() => { setPriorityFilter(filter); setPage(1) }}
-              type="button"
-              aria-pressed={priorityFilter === filter}
+          <label className="filter-control">
+            <span className="visually-hidden">Priority</span>
+            <select
+              className="filter-select"
+              aria-label="Priority"
+              value={priorityFilter}
+              onChange={(event) => { setPriorityFilter(event.target.value); setPage(1) }}
             >
-              {filter === 'All events' ? filter : <><i className={`severity-dot ${filter.toLowerCase()}-dot`} />{filter}</>}
-            </button>
-          ))}
-          <span className="filter-divider" aria-hidden="true" />
-          {['All statuses', ...statuses].map((filter) => (
-            <button
-              className={`filter-chip${statusFilter === filter ? ' selected' : ''}`}
-              key={filter}
-              onClick={() => { setStatusFilter(filter); setPage(1) }}
-              type="button"
-              aria-pressed={statusFilter === filter}
+              <option value="All events">All priorities</option>
+              {priorities.map((priority) => <option key={priority} value={priority}>{priority}</option>)}
+            </select>
+          </label>
+          <label className="filter-control">
+            <span className="visually-hidden">Status</span>
+            <select
+              className="filter-select"
+              aria-label="Status"
+              value={statusFilter}
+              onChange={(event) => { setStatusFilter(event.target.value); setPage(1) }}
             >
-              {filter}
-            </button>
-          ))}
+              <option value="All statuses">All statuses</option>
+              {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
+            </select>
+          </label>
           {customers.length > 0 && (
-            <div className="customer-filter-options" role="group" aria-label="Filter by customer">
-              <button
-                className={`filter-chip${customerFilter.length === 0 ? ' selected' : ''}`}
-                type="button"
-                aria-pressed={customerFilter.length === 0}
-                onClick={() => { setCustomerFilter([]); setPage(1) }}
-              >
-                All customers
-              </button>
-              {customers.map((customer) => (
-                <label className="customer-filter-option" key={customer.id}>
+            <details className="customer-filter">
+              <summary className="filter-select customer-filter-trigger" aria-label="Filter by customer">
+                <span>{customerFilterLabel}</span>
+                <span className="customer-filter-chevron" aria-hidden="true">⌄</span>
+              </summary>
+              <div className="customer-filter-menu">
+                <label className="customer-filter-search">
                   <input
-                    type="checkbox"
-                    checked={customerFilter.includes(customer.id)}
-                    onChange={(event) => {
-                      setCustomerFilter((current) => event.target.checked
-                        ? [...current, customer.id]
-                        : current.filter((id) => id !== customer.id))
-                      setPage(1)
-                    }}
+                    type="search"
+                    value={customerSearch}
+                    onChange={(event) => setCustomerSearch(event.target.value)}
+                    placeholder="Search customers..."
+                    aria-label="Search customers"
                   />
-                  {customer.name}
                 </label>
-              ))}
+                <button
+                  className="customer-select-all"
+                  type="button"
+                  aria-pressed={allCustomersSelected}
+                  onClick={() => {
+                    setCustomerFilter(allCustomersSelected ? [] : customers.map((customer) => customer.id))
+                    setPage(1)
+                  }}
+                >
+                  <input type="checkbox" checked={allCustomersSelected} readOnly tabIndex={-1} />
+                  Select all
+                </button>
+                <div className="customer-filter-list">
+                  {visibleCustomers.map((customer) => (
+                    <label className="customer-filter-option" key={customer.id}>
+                      <input
+                        type="checkbox"
+                        checked={allCustomersSelected || customerFilter.includes(customer.id)}
+                        onChange={(event) => {
+                          setCustomerFilter((current) => {
+                            if (current.length === 0 && !event.target.checked) {
+                              return customers
+                                .filter((item) => item.id !== customer.id)
+                                .map((item) => item.id)
+                            }
+                            return event.target.checked
+                              ? [...current, customer.id]
+                              : current.filter((id) => id !== customer.id)
+                          })
+                          setPage(1)
+                        }}
+                      />
+                      <span>{customer.name}</span>
+                    </label>
+                  ))}
+                  {visibleCustomers.length === 0 && <span className="customer-filter-empty">No customers found</span>}
+                </div>
+              </div>
+            </details>
+          )}
+          <label className="filter-control">
+            <span className="visually-hidden">Date range</span>
+            <select
+              className="filter-select"
+              aria-label="Date range"
+              value={dateRange}
+              onChange={(event) => {
+                const nextRange = event.target.value
+                setDateRange(nextRange)
+                setError('')
+                if (nextRange !== 'custom') {
+                  setCustomDateFrom('')
+                  setCustomDateTo('')
+                }
+                setPage(1)
+              }}
+            >
+              <option value="">All dates</option>
+              <option value="1">Today (UTC)</option>
+              <option value="2">Last 2 days (UTC)</option>
+              <option value="7">Last 7 days (UTC)</option>
+              <option value="30">Last 30 days (UTC)</option>
+              <option value="custom">Custom range</option>
+            </select>
+          </label>
+          {dateRange === 'custom' && (
+            <div className="custom-date-filter">
+              <label>
+                <span className="visually-hidden">From (UTC)</span>
+                <input
+                  className="filter-select custom-date-input"
+                  type="date"
+                  aria-label="From date"
+                  value={customDateFrom}
+                  onChange={(event) => {
+                    setCustomDateFrom(event.target.value)
+                    setError('')
+                    setPage(1)
+                  }}
+                />
+              </label>
+              <label>
+                <span className="visually-hidden">To (UTC)</span>
+                <input
+                  className="filter-select custom-date-input"
+                  type="date"
+                  aria-label="To date"
+                  value={customDateTo}
+                  onChange={(event) => {
+                    setCustomDateTo(event.target.value)
+                    setError('')
+                    setPage(1)
+                  }}
+                />
+              </label>
             </div>
           )}
+          <label className="filter-control">
+            <span className="visually-hidden">Sort alerts</span>
+            <select
+              className="filter-select"
+              aria-label="Sort alerts"
+              value={sortOrder}
+              onChange={(event) => { setSortOrder(event.target.value); setPage(1) }}
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="priority">Highest priority</option>
+            </select>
+          </label>
+          {dateRangeError && <p className="date-range-error" role="alert">{dateRangeError}</p>}
           <button
             className="reset-filters"
-            disabled={priorityFilter === 'All events' && statusFilter === 'All statuses' && !dateRange && !customDateFrom && !customDateTo && sortOrder === 'newest' && customerFilter.length === 0 && !query.trim()}
+            disabled={!hasAppliedFilters}
             onClick={resetFilters}
             type="button"
           >
