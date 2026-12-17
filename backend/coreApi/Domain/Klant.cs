@@ -16,6 +16,8 @@ public class Klant
 
     public ICollection<Gebruiker> Gebruikers { get; set; } = new List<Gebruiker>();
 
+    public ICollection<GebruikerKlant> GebruikerKoppelingen { get; set; } = new List<GebruikerKlant>();
+
     public ICollection<Alert> Alerts { get; set; } = new List<Alert>();
 
     public SlaPolicy? SlaPolicy { get; set; }

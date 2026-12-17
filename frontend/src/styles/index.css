@@ -1,23 +1,129 @@
+/* US-16 (#45): stijlafspraken. Licht thema, geïnspireerd op het Microsoft/Chrome-palet uit het
+   klantinterview (eendjeslogo: blauw, rood, geel, groen), maar met eigen tinten.
+   Alle tekstkleuren halen WCAG 2.1 AA (4,5:1) op hun eigen achtergrond.
+   Gebruik in componenten ALLEEN deze variabelen, geen losse kleurcodes. */
 :root {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #e6e8f0;
-  background: #0c0e14;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--page);
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
+  /* Neutraal: vlakken, randen en tekst */
+  --page: #f6f8fb;
+  --sidebar: #ffffff;
+  --panel: #ffffff;
+  --panel-raised: #f1f4f9;
+  --border-soft: #eaeef4;
+  --border: #dde3ec;
+  --border-strong: #c9d2df;
+  --subtle: #687286;      /* 4,9:1 op wit: kleinste hulptekst */
+  --muted: #5b6577;       /* 5,9:1 op wit: labels en metadata */
+  --text: #1b2230;        /* 15,6:1 op wit */
+  --text-strong: #0f1520;
+
+  /* Merkkleuren, elk met één vaste betekenis */
+  --primary: #1e64d4;        /* Eendblauw: hoofdknop, links, selectie, focus */
+  --primary-hover: #174fab;
+  --primary-soft: #e8f0fd;
+  --primary-border: #b9cff5;
+  --primary-text: #1650b0;
+  --danger: #c9302c;         /* Rood: kritiek, verwijderen, fouten */
+  --danger-soft: #fdeceb;
+  --danger-border: #f3c4c1;
+  --danger-text: #a8231f;
+  --warning: #b54e09;        /* Oranje: prioriteit Hoog */
+  --warning-soft: #fdeee3;
+  --warning-border: #f5cfb3;
+  --warning-text: #9a4207;
+  --caution: #d99a00;        /* Eendgeel: in behandeling, Midden. Nooit als tekstkleur */
+  --caution-soft: #fff4d6;
+  --caution-border: #f2dc9b;
+  --caution-text: #7a4f00;
+  --success: #13804a;        /* Groen: afgerond, gelukt */
+  --success-soft: #e4f5ec;
+  --success-border: #b5e0c8;
+  --success-text: #0f6b3d;
+  --info: #4f6d9a;           /* Grijsblauw: prioriteit Laag */
+  --info-soft: #edf1f7;
+  --info-border: #cdd7e6;
+  --brand-yellow: #f2b705;
+
+  /* Oude namen blijven werken */
+  --purple: var(--primary);
+  --green: var(--success);
+
+  /* Letterschaal (px): 12 klein · 13 metadata · 14 tekst · 16 kopjes · 22 titels · 28 paginatitel */
+  --fs-klein: 12px;
+  --fs-meta: 13px;
+  --fs-tekst: 14px;
+  --fs-kop: 16px;
+  --fs-titel: 22px;
+  --fs-pagina: 28px;
+
+  /* Afstanden en vormen */
+  --ruimte-1: 4px;
+  --ruimte-2: 8px;
+  --ruimte-3: 12px;
+  --ruimte-4: 16px;
+  --ruimte-5: 24px;
+  --ruimte-6: 32px;
+  --radius: 8px;
+  --radius-groot: 12px;
+  --schaduw: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.04);
+  --schaduw-hoog: 0 12px 32px rgb(15 23 42 / 0.14);
+}
+
+/* US-16: donker thema. Zelfde betekenis per kleur, andere tinten.
+   Aan via <html data-theme="dark"> (knop in de bovenbalk, keuze wordt onthouden).
+   Ook deze tekstkleuren halen WCAG AA op hun eigen achtergrond. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
   --page: #0c0e14;
   --sidebar: #10121a;
   --panel: #131620;
   --panel-raised: #181b27;
-  --border: #242735;
   --border-soft: #1e212d;
+  --border: #242735;
+  --border-strong: #343850;
+  --subtle: #8b90a3;
+  --muted: #a3a7b8;
   --text: #e6e8f0;
-  --muted: #898da0;
-  --subtle: #5e6274;
-  --purple: #9185ff;
-  --green: #39c6a5;
+  --text-strong: #ffffff;
+
+  --primary: #2563d9;
+  --primary-hover: #3b77ea;
+  --primary-soft: #16233d;
+  --primary-border: #2b4775;
+  --primary-text: #8ab4ff;
+  --danger: #e5484d;
+  --danger-soft: #33181c;
+  --danger-border: #5a2a30;
+  --danger-text: #ff8a94;
+  --warning: #f08a4b;
+  --warning-soft: #33221a;
+  --warning-border: #5c3a24;
+  --warning-text: #ffab7a;
+  --caution: #e0b030;
+  --caution-soft: #2e2714;
+  --caution-border: #5a4a1e;
+  --caution-text: #f5c95e;
+  --success: #2fb385;
+  --success-soft: #132b24;
+  --success-border: #245446;
+  --success-text: #5fd6b5;
+  --info: #9db3d8;
+  --info-soft: #1c2433;
+  --info-border: #33405a;
+
+  --schaduw: 0 1px 2px rgb(0 0 0 / 0.4);
+  --schaduw-hoog: 0 16px 40px rgb(0 0 0 / 0.55);
 }
 
 * {
@@ -32,7 +138,9 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
@@ -43,9 +151,12 @@ a {
 
 button:focus-visible,
 a:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--purple);
-  outline-offset: 3px;
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 a {
@@ -54,5 +165,5 @@ a {
 
 ::selection {
   color: white;
-  background: #6358d9;
+  background: var(--primary);
 }

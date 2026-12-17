@@ -20,6 +20,7 @@ export default function AlertGeneratorPanel({
   onDeleteAll,
   deletingAlerts,
   simulationClock,
+  klanten = [],
 }) {
   const {
     running,
@@ -50,6 +51,12 @@ export default function AlertGeneratorPanel({
       <p className="alert-generator-sim-time">
         Simulation time: {new Date(simulationClock.now).toLocaleString()}
       </p>
+      {klanten.length > 0 && (
+        <p className="alert-generator-sim-time">
+          Klanten: {klanten.map((klant) => klant.naam).join(', ')}
+          {klanten.length > 1 && ' (willekeurig verdeeld)'}
+        </p>
+      )}
       <div className="alert-generator-controls">
         <GeneratorButton
           label="Make alerts arrive faster"
@@ -88,14 +95,14 @@ export default function AlertGeneratorPanel({
         >
           Reload
         </GeneratorButton>
-        <GeneratorButton
-          label="Delete all alerts for this organization"
+        {onDeleteAll && <GeneratorButton
+          label="Delete all alerts from the development database"
           onClick={onDeleteAll}
           disabled={loading || deletingAlerts}
           className="alert-generator-delete"
         >
           {deletingAlerts ? 'Deleting…' : 'Delete all alerts'}
-        </GeneratorButton>
+        </GeneratorButton>}
       </div>
     </section>
   )

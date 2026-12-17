@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
 using CoreApi.Features.Alerts.Sla;
+using CoreApi.Features.Klantscheiding;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,8 +17,17 @@ public static class CreateAlertHandler
         CancellationToken cancellationToken)
     {
         var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
-        if (user is null || user.KlantID is not Guid customerId || !AlertToegang.MagSchrijven(user))
+        if (user is null || !AlertToegang.MagSchrijven(user))
             return Results.Forbid();
+
+        var klantId = request.KlantId ?? user.KlantID;
+        if (klantId is Guid gekozenKlant && !KlantScope.Van(user).Mag(gekozenKlant))
+        {
+            await Beveiligingslog.KlantBuitenScopeAsync(db, user, gekozenKlant, "Alert aanmaken", cancellationToken);
+            return Results.Forbid();
+        }
+        if (klantId is not Guid customerId || !await db.Klanten.AnyAsync(klant => klant.KlantID == customerId && klant.isActief, cancellationToken))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["klantId"] = ["Kies een actieve klant."] });
 
         var validationResult = ValidateRequest(request);
         if (validationResult is not null)

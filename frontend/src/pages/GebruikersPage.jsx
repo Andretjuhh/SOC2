@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from 'react'
 import SessionContext from '../features/auth/SessionContext'
+import { GeenToegang, Laadfout } from '../components/StatusMelding'
 
 async function lees(url) {
   const response = await fetch(url, { credentials: 'include' })
@@ -64,6 +65,7 @@ function GebruikersPage() {
   const [gegevens, setGegevens] = useState(null)
   const [fout, setFout] = useState('')
   const [melding, setMelding] = useState('')
+  const [laadPoging, setLaadPoging] = useState(0)
 
   useEffect(() => {
     if (!sessie?.magGebruikersBeheren) return
@@ -72,10 +74,10 @@ function GebruikersPage() {
       .then(([gebruikers, rollen, klanten]) => { if (actief) setGegevens({ gebruikers, rollen, klanten }) })
       .catch((error) => { if (actief) setFout(error.message) })
     return () => { actief = false }
-  }, [sessie?.magGebruikersBeheren])
+  }, [sessie?.magGebruikersBeheren, laadPoging])
 
-  if (!sessie?.magGebruikersBeheren) return <p role="alert">Je hebt geen toegang tot gebruikersbeheer.</p>
-  if (fout) return <p role="alert">{fout}</p>
+  if (!sessie?.magGebruikersBeheren) return <GeenToegang />
+  if (fout) return <Laadfout detail={fout} onOpnieuw={() => { setFout(''); setGegevens(null); setLaadPoging((poging) => poging + 1) }} />
   if (!gegevens) return <p role="status">Gebruikers laden...</p>
 
   return (

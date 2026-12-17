@@ -48,7 +48,7 @@ public abstract class MfaTestBase : IDisposable
     {
         var user = new Gebruiker
         {
-            UserName = naam, Email = naam + "@example.test", Naam = naam, IsActief = actief,
+            UserName = naam, Email = naam.Contains('@') ? naam : naam + "@example.test", Naam = naam, IsActief = actief,
             Klant = klant, KlantID = klant?.KlantID,
             Rol = new Rol { Naam = "SOC-analist", Rechten = { new Recht { Naam = "alerts.lezen" } } }
         };

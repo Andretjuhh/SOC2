@@ -75,6 +75,47 @@ namespace coreApi.Migrations
                     b.ToTable("Alerts");
                 });
 
+            modelBuilder.Entity("CoreApi.Domain.Beveiligingsgebeurtenis", b =>
+                {
+                    b.Property<int>("BeveiligingsgebeurtenisID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BeveiligingsgebeurtenisID"));
+
+                    b.Property<string>("Actie")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("GebruikerID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("KlantID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RecordID")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Soort")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("Tijdstip")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("BeveiligingsgebeurtenisID");
+
+                    b.HasIndex("GebruikerID");
+
+                    b.HasIndex("Tijdstip");
+
+                    b.ToTable("Beveiligingsgebeurtenissen", (string)null);
+                });
+
             modelBuilder.Entity("CoreApi.Domain.Case", b =>
                 {
                     b.Property<int>("CaseID")
@@ -247,7 +288,9 @@ namespace coreApi.Migrations
                     b.HasIndex("KlantID");
 
                     b.HasIndex("NormalizedEmail")
-                        .HasDatabaseName("EmailIndex");
+                        .IsUnique()
+                        .HasDatabaseName("EmailIndex")
+                        .HasFilter("[NormalizedEmail] IS NOT NULL");
 
                     b.HasIndex("NormalizedUserName")
                         .IsUnique()
@@ -256,6 +299,24 @@ namespace coreApi.Migrations
                     b.HasIndex("RolID");
 
                     b.ToTable("Gebruikers", (string)null);
+                });
+
+            modelBuilder.Entity("CoreApi.Domain.GebruikerKlant", b =>
+                {
+                    b.Property<Guid>("GebruikerID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("KlantID")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ToegekendOp")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("GebruikerID", "KlantID");
+
+                    b.HasIndex("KlantID");
+
+                    b.ToTable("GebruikerKlanten", (string)null);
                 });
 
             modelBuilder.Entity("CoreApi.Domain.Klant", b =>
@@ -625,6 +686,25 @@ namespace coreApi.Migrations
                     b.Navigation("Rol");
                 });
 
+            modelBuilder.Entity("CoreApi.Domain.GebruikerKlant", b =>
+                {
+                    b.HasOne("CoreApi.Domain.Gebruiker", "Gebruiker")
+                        .WithMany("KlantKoppelingen")
+                        .HasForeignKey("GebruikerID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CoreApi.Domain.Klant", "Klant")
+                        .WithMany("GebruikerKoppelingen")
+                        .HasForeignKey("KlantID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Gebruiker");
+
+                    b.Navigation("Klant");
+                });
+
             modelBuilder.Entity("CoreApi.Domain.SlaPolicy", b =>
                 {
                     b.HasOne("CoreApi.Domain.Klant", "Klant")
@@ -735,11 +815,15 @@ namespace coreApi.Migrations
             modelBuilder.Entity("CoreApi.Domain.Gebruiker", b =>
                 {
                     b.Navigation("AssignedAlerts");
+
+                    b.Navigation("KlantKoppelingen");
                 });
 
             modelBuilder.Entity("CoreApi.Domain.Klant", b =>
                 {
                     b.Navigation("Alerts");
+
+                    b.Navigation("GebruikerKoppelingen");
 
                     b.Navigation("Gebruikers");
 

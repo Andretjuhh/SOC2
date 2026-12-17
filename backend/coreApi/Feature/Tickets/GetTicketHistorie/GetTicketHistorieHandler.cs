@@ -1,6 +1,7 @@
 using CoreApi.Domain;
 using System.Security.Claims;
 using CoreApi.Data;
+using CoreApi.Features.Klantscheiding;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Tickets.GetTicketHistorie;
@@ -20,9 +21,12 @@ public static class GetTicketHistorieHandler
             return Results.Problem(statusCode: 403, title: "Je hebt geen rechten om tickets te bekijken.");
 
         // Bestaat het ticket bij de eigen klant?
-        var bestaat = await db.Tickets.AnyAsync(x => x.TicketID == id && (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID), ct);
+        var bestaat = await db.Tickets.BinnenScope(KlantScope.Van(gebruiker)).AnyAsync(x => x.TicketID == id, ct);
         if (!bestaat)
+        {
+            await Beveiligingslog.RecordBuitenScopeAsync(db, gebruiker, Beveiligingslog.Ticket, id, "Lezen", ct);
             return Results.NotFound(new { melding = "Ticket niet gevonden." });
+        }
 
         var historie = await db.TicketHistorie.AsNoTracking()
             .Where(x => x.TicketID == id)
@@ -36,4 +40,4 @@ public static class GetTicketHistorieHandler
 
         return Results.Ok(historie);
     }
-}
+}

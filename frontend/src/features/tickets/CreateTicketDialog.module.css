@@ -5,11 +5,11 @@
   border-radius: 10px;
   color: var(--text);
   background: var(--panel);
-  box-shadow: 0 24px 60px rgb(0 0 0 / 55%);
+  box-shadow: 0 24px 60px rgb(15 23 42 / 55%);
 }
 
 .dialog::backdrop {
-  background: rgb(5 6 10 / 70%);
+  background: rgb(15 23 42 / 70%);
 }
 
 .form {
@@ -34,11 +34,11 @@
 .header p {
   margin: 6px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .header code {
-  color: #c4c6d2;
+  color: var(--text);
 }
 
 .close {
@@ -80,7 +80,7 @@
 
 .field span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -97,7 +97,7 @@
   color: var(--text);
   background: var(--panel-raised);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .field textarea {
@@ -108,18 +108,18 @@
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
-  border-color: #d88a47;
+  border-color: var(--primary);
   outline: none;
 }
 
 .error {
   margin: 0;
   padding: 9px 11px;
-  border: 1px solid #6b2f36;
+  border: 1px solid var(--danger-border);
   border-radius: 6px;
-  color: #f3a7ae;
-  background: #2a1519;
-  font-size: 12px;
+  color: var(--danger-text);
+  background: var(--panel-raised);
+  font-size: 13px;
 }
 
 .footer {
@@ -135,7 +135,7 @@
   border-radius: 6px;
   color: var(--muted);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -144,7 +144,7 @@
 .hint {
   margin-right: auto;
   color: var(--subtle);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .primary,
@@ -153,22 +153,22 @@
   border-radius: 6px;
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .primary {
-  border: 1px solid #d88a47;
-  color: #ffe0bd;
-  background: #493020;
+  border: 1px solid var(--primary);
+  color: var(--primary-text);
+  background: var(--primary-soft);
 }
 
 .primary:hover:not(:disabled) {
-  background: #5c3c26;
+  background: var(--primary-border);
 }
 
 .secondary {
   border: 1px solid var(--border);
-  color: #c4c6d2;
+  color: var(--text);
   background: transparent;
 }
 

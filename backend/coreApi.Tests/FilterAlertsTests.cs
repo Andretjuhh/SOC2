@@ -164,7 +164,8 @@ public sealed class FilterAlertsTests
     {
         var customer = new Klant { naam = "Acme", email = "acme@example.test", isActief = true };
         var otherCustomer = new Klant { naam = "Contoso", email = "contoso@example.test", isActief = true };
-        var role = new Rol { Naam = $"alert-test-{Guid.NewGuid():N}" };
+        var role = new Rol { Naam = RechtenMatrix.Beheerder,
+            Rechten = RechtenMatrix.VoorRol(RechtenMatrix.Beheerder).Select(naam => new Recht { Naam = naam }).ToList() };
         var userName = $"alert-user-{Guid.NewGuid():N}";
         var user = new Gebruiker
         {

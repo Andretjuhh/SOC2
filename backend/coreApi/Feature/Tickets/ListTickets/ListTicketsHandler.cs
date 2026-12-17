@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
+using CoreApi.Features.Klantscheiding;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Tickets.ListTickets;
@@ -23,11 +24,14 @@ public sealed record TicketOverzichtResponse(
     DateTime LaatstGewijzigdOp,
     byte[] Versie,
     int? CaseID,
-    string? CaseNummer);
+    string? CaseNummer,
+    Guid KlantID,
+    string KlantNaam);
 
 public static class ListTicketsHandler
 {
-    public static async Task<IResult> Handle(ClaimsPrincipal principal, SOC2DBContext db, CancellationToken ct)
+    // ?klantId=... toont alleen de tickets van die klant (moet binnen de eigen klanten vallen)
+    public static async Task<IResult> Handle(ClaimsPrincipal principal, SOC2DBContext db, CancellationToken ct, Guid? klantId = null)
     {
         var gebruiker = await TicketToegang.HaalGebruikerOp(principal, db, ct);
         if (gebruiker is null)
@@ -35,9 +39,19 @@ public static class ListTicketsHandler
         if (!TicketToegang.MagLezen(gebruiker))
             return Results.Problem(statusCode: 403, title: "Je hebt geen rechten om tickets te bekijken.");
 
-        // Alleen tickets van de eigen klant, nieuwste eerst
-        var regels = await db.Tickets.AsNoTracking()
-            .Where(x => (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID))
+        var scope = KlantScope.Van(gebruiker);
+        if (klantId is Guid gekozen && !scope.Mag(gekozen))
+        {
+            await Beveiligingslog.KlantBuitenScopeAsync(db, gebruiker, gekozen, "Tickets lezen", ct);
+            return Results.Problem(statusCode: 403, title: "Je hebt geen toegang tot deze klant.");
+        }
+
+        // Alleen tickets van de eigen klant(en), nieuwste eerst
+        var query = db.Tickets.AsNoTracking().BinnenScope(scope);
+        if (klantId is Guid filter)
+            query = query.Where(x => x.KlantID == filter);
+
+        var regels = await query
             .OrderByDescending(x => x.AangemaaktOp)
             .Select(x => new
             {
@@ -46,7 +60,8 @@ public static class ListTicketsHandler
                     .Where(g => g.Id == x.AangemaaktDoor)
                     .Select(g => new { g.Naam, g.UserName })
                     .FirstOrDefault(),
-                LaatsteWijziging = x.Historie.Max(h => (DateTime?)h.Tijdstip)
+                LaatsteWijziging = x.Historie.Max(h => (DateTime?)h.Tijdstip),
+                KlantNaam = x.Klant.naam
             })
             .ToListAsync(ct);
 
@@ -70,7 +85,9 @@ public static class ListTicketsHandler
                 regel.LaatsteWijziging ?? ticket.AangemaaktOp,
                 ticket.Versie,
                 ticket.CaseID,
-                ticket.CaseNummer);
+                ticket.CaseNummer,
+                regel.Ticket.KlantID,
+                regel.KlantNaam);
         }).ToList();
 
         return Results.Ok(tickets);

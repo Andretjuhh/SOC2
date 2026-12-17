@@ -1,0 +1,232 @@
+/* US-16 (#45): vaste betekenis per kleur, voor de hele app.
+   Wordt als laatste geladen (AppLayout), zodat deze regels voor oudere stijlen gaan.
+   Prioriteit = bolletje + woord, status = badge. Kleuren alleen via de variabelen uit index.css. */
+
+/* Prioriteit / ernst */
+.severity-badge,
+.status-badge {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: var(--fs-klein);
+  font-weight: 600;
+}
+
+.severity-badge.critical { border-color: var(--danger-border); color: var(--danger-text); background: var(--danger-soft); }
+.severity-badge.high { border-color: var(--warning-border); color: var(--warning-text); background: var(--warning-soft); }
+.severity-badge.medium { border-color: var(--caution-border); color: var(--caution-text); background: var(--caution-soft); }
+.severity-badge.low { border-color: var(--info-border); color: var(--info); background: var(--info-soft); }
+
+.critical-dot, .event-marker.critical, .bar-critical { background: var(--danger); }
+.high-dot, .event-marker.high, .bar-high { background: var(--warning); }
+.medium-dot, .event-marker.medium, .bar-medium { background: var(--caution); }
+.low-dot, .event-marker.low, .bar-low { background: var(--info); }
+
+/* Bovenbalk: licht, met een dunne rand */
+.topbar {
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+}
+
+.breadcrumbs { color: var(--muted); }
+.breadcrumbs strong { color: var(--text); }
+
+/* Knoppen: één hoofdkleur */
+.btn {
+  height: 36px;
+  padding: 0 14px;
+  border-color: var(--border-strong);
+  border-radius: var(--radius);
+  font-size: var(--fs-tekst);
+}
+
+.btn.primary {
+  border-color: var(--primary);
+  color: #ffffff;
+  background: var(--primary);
+  font-weight: 600;
+}
+
+.btn.primary:hover:not(:disabled) {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+
+/* Kaarten krijgen een zachte schaduw in plaats van een donkere rand */
+.panel {
+  border-color: var(--border);
+  box-shadow: var(--schaduw);
+}
+
+/* Status van alerts: dezelfde kleuren als tickets (open = blauw, bezig = geel, klaar = groen) */
+.status-badge { border-color: var(--primary-border); color: var(--primary-text); background: var(--primary-soft); }
+.status-badge i { background: currentColor; }
+.status-badge.inprogress,
+.status-badge.investigating { border-color: var(--caution-border); color: var(--caution-text); background: var(--caution-soft); }
+.status-badge.closed,
+.status-badge.resolved { border-color: var(--success-border); color: var(--success-text); background: var(--success-soft); }
+
+/* Toegankelijk verborgen tekst (voor schermlezers) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Paginakop, gelijk aan Tickets en Cases */
+.pagina-kop {
+  margin-bottom: var(--ruimte-4);
+}
+
+.pagina-kop h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--ruimte-3);
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-pagina);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.pagina-kop h1 .alert-count {
+  font-size: var(--fs-meta);
+  letter-spacing: 0;
+}
+
+.pagina-kop p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-tekst);
+}
+
+.claim-melding {
+  margin: 0;
+  padding: var(--ruimte-3) var(--ruimte-4);
+  border-bottom: 1px solid var(--success-border);
+  color: var(--success-text);
+  background: var(--success-soft);
+}
+
+/* Filterbalk van de alertlijst: bovenaan zoeken, datum, sorteren en wissen;
+   daaronder per onderwerp een groep met keuzeknoppen */
+.filterbalk {
+  display: grid;
+  gap: var(--ruimte-3);
+  padding: var(--ruimte-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.filterrij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ruimte-3) var(--ruimte-5);
+}
+
+.filter-zoek {
+  flex: 1 1 280px;
+}
+
+.filter-zoek input,
+.filter-veld select {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--panel);
+  font-size: var(--fs-tekst);
+}
+
+.filter-veld {
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+  color: var(--muted);
+  font-size: var(--fs-klein);
+  font-weight: 600;
+}
+
+.filter-reset {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--panel);
+  cursor: pointer;
+  font-size: var(--fs-tekst);
+}
+
+.filter-reset:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+
+.filter-reset:disabled {
+  color: var(--subtle);
+  background: var(--panel-raised);
+  cursor: default;
+}
+
+.filtergroep {
+  display: grid;
+  gap: 6px;
+}
+
+.filtergroep-label {
+  color: var(--muted);
+  font-size: var(--fs-klein);
+  font-weight: 600;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--panel);
+  cursor: pointer;
+  font-size: var(--fs-meta);
+  white-space: nowrap;
+}
+
+.chip:hover {
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+}
+
+.chip-aan,
+.chip-aan:hover {
+  border-color: var(--primary);
+  color: var(--primary-text);
+  background: var(--primary-soft);
+  font-weight: 600;
+}
+
+.chip .severity-dot {
+  width: 8px;
+  height: 8px;
+  margin: 0;
+}
+
+/* Klantnaam in de alerttabel is gewone tekst, geen code */
+.alerts-table .asset-cell {
+  font-family: inherit;
+  font-size: var(--fs-meta) !important;
+}

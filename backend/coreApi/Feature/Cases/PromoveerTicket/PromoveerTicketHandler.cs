@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
+using CoreApi.Features.Klantscheiding;
 using CoreApi.Features.Tickets;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,10 +20,13 @@ public static class PromoveerTicketHandler
             return Results.Problem(statusCode: 403, title: "Je hebt geen rechten om tickets te escaleren.");
 
         // 2. Ticket ophalen (alleen van de eigen klant)
-        var ticket = await db.Tickets
-            .SingleOrDefaultAsync(x => x.TicketID == id && x.KlantID == gebruiker.KlantID, ct);
+        var ticket = await db.Tickets.BinnenScope(KlantScope.Van(gebruiker))
+            .SingleOrDefaultAsync(x => x.TicketID == id, ct);
         if (ticket is null)
+        {
+            await Beveiligingslog.RecordBuitenScopeAsync(db, gebruiker, Beveiligingslog.Ticket, id, "Escaleren", ct);
             return Results.NotFound(new { melding = "Ticket niet gevonden." });
+        }
 
         // 3. Dubbele promotie voorkomen: een ticket hoort bij hoogstens één case
         if (ticket.CaseID is not null)
@@ -38,6 +42,15 @@ public static class PromoveerTicketHandler
         if (!ticket.Versie.SequenceEqual(request.Versie!))
             return TicketToegang.ConflictMelding();
 
+        // Koppelen aan een case van een andere klant mag nooit (US-05). Dit controleren we vóór de transactie,
+        // zodat de logregel niet met de transactie wordt teruggedraaid.
+        if (request.CaseID is not null &&
+            await db.Cases.AnyAsync(x => x.CaseID == request.CaseID && x.KlantID != ticket.KlantID, ct))
+        {
+            await Beveiligingslog.KlantBuitenScopeAsync(db, gebruiker, ticket.KlantID, $"Ticket koppelen aan {CaseResponse.Nummer(request.CaseID.Value)}", ct);
+            return CaseResponse.NietGevonden();
+        }
+
         // 5. Alles in één transactie: lukt één stap niet, dan wordt niets opgeslagen
         await using var transactie = await db.Database.BeginTransactionAsync(ct);
 
@@ -47,7 +60,7 @@ public static class PromoveerTicketHandler
         {
             // Bestaande case: moet van dezelfde klant zijn en nog open staan
             var bestaand = await db.Cases
-                .SingleOrDefaultAsync(x => x.CaseID == request.CaseID && x.KlantID == gebruiker.KlantID, ct);
+                .SingleOrDefaultAsync(x => x.CaseID == request.CaseID && x.KlantID == ticket.KlantID, ct);
             if (bestaand is null)
                 return CaseResponse.NietGevonden();
             if (bestaand.Status == CaseStatus.Afgesloten)
@@ -64,7 +77,7 @@ public static class PromoveerTicketHandler
                 Beschrijving = request.Beschrijving!.Trim(),
                 Prioriteit = request.Prioriteit!.Value,
                 Status = CaseStatus.Open,
-                KlantID = gebruiker.KlantID!.Value,
+                KlantID = ticket.KlantID,
                 AangemaaktDoor = gebruiker.Id
             };
             db.Cases.Add(zaak);
@@ -99,7 +112,7 @@ public static class PromoveerTicketHandler
             return TicketToegang.ConflictMelding();
         }
 
-        var resultaat = await CaseResponse.LaadAsync(db, zaak.CaseID, gebruiker.KlantID, ct);
+        var resultaat = await CaseResponse.LaadAsync(db, zaak.CaseID, zaak.KlantID, ct);
         return Results.Ok(resultaat);
     }
 }

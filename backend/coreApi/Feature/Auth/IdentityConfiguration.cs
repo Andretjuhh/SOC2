@@ -10,6 +10,7 @@ public static class IdentityConfiguration
     {
         services.AddIdentityCore<Gebruiker>(options =>
         {
+            options.User.RequireUniqueEmail = true;
             options.Password.RequiredLength = 15;
             options.Password.RequiredUniqueChars = 1;
             options.Password.RequireDigit = false;

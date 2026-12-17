@@ -7,6 +7,8 @@ public static class RechtenMatrix
     public const string Analist = "SOC-analist";
     public const string Beheerder = "Beheerder";
 
+    public static readonly string[] Standaardrollen = [GeenToegang, Klant, Analist, Beheerder];
+
     public const string DashboardLezen = "dashboard.lezen";
     public const string AlertsLezen = "alerts.lezen";
     public const string AlertsSchrijven = "alerts.schrijven";
@@ -29,5 +31,6 @@ public static class RechtenMatrix
         gebruiker.Rol.Naam == Beheerder && HeeftRecht(gebruiker, GebruikersBeheren);
 
     public static bool HeeftKlanttoegang(Gebruiker gebruiker) =>
-        IsBeheerder(gebruiker) || gebruiker.Klant is { isActief: true };
+        IsBeheerder(gebruiker) || gebruiker.Klant is { isActief: true }
+        || gebruiker.KlantKoppelingen.Any(koppeling => koppeling.Klant is { isActief: true });
 }

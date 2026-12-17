@@ -5,6 +5,7 @@ import SessionContext from '../features/auth/SessionContext'
 import AlertGeneratorPanel from '../features/alerts/generator/AlertGeneratorPanel'
 import SlaOverviewMetrics from '../features/alerts/components/SlaOverviewMetrics'
 import useAlertData from '../features/alerts/state/useAlertData'
+import { Laadfout } from '../components/StatusMelding'
 
 const chartPoints = '0,118 40,108 80,112 120,78 160,88 200,62 240,74 280,44 320,56 360,30 400,48 440,37 480,55 520,23 560,39 600,15'
 
@@ -18,7 +19,11 @@ function OverviewPage() {
     testTemplates,
     generator,
     resetAlertList,
+    deleteAllAlerts,
+    deletingAlerts,
     simulationClock,
+    refreshAlerts,
+    generatorKlanten,
   } = useAlertData()
   const [gebruikersnaam, setGebruikersnaam] = useState('')
   const [gebruikersnaamFout, setGebruikersnaamFout] = useState('')
@@ -107,14 +112,14 @@ function OverviewPage() {
             <svg className="activity-chart" viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor="#7468f0" stopOpacity=".24" />
-                  <stop offset="100%" stopColor="#7468f0" stopOpacity="0" />
+                  <stop offset="0%" stopColor="#1e64d4" stopOpacity=".24" />
+                  <stop offset="100%" stopColor="#1e64d4" stopOpacity="0" />
                 </linearGradient>
               </defs>
               <path className="chart-gridline" d="M0 20H600M0 50H600M0 80H600M0 110H600M0 140H600" />
               <polygon points={`0,140 ${chartPoints} 600,140`} fill="url(#chartFill)" />
-              <polyline points={chartPoints} fill="none" stroke="#8478ff" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-              <polyline points="0,132 40,128 80,133 120,118 160,121 200,108 240,115 280,99 320,110 360,88 400,103 440,92 480,105 520,78 560,91 600,70" fill="none" stroke="#39c6a5" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+              <polyline points={chartPoints} fill="none" stroke="#1e64d4" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+              <polyline points="0,132 40,128 80,133 120,118 160,121 200,108 240,115 280,99 320,110 360,88 400,103 440,92 480,105 520,78 560,91 600,70" fill="none" stroke="#13804a" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             </svg>
           </div>
           <div className="chart-x-labels"><span>12 AM</span><span>4 AM</span><span>8 AM</span><span>12 PM</span><span>4 PM</span><span>8 PM</span><span>Now</span></div>
@@ -123,7 +128,7 @@ function OverviewPage() {
         <article className="panel breakdown-panel">
           <div><h2>Alert breakdown</h2><p>Active alerts by severity</p></div><button className="panel-menu" type="button" aria-label="Alert breakdown options"><Icon name="more" /></button>
           <div className="severity-total"><strong>{displayedCount}</strong><span>Active alerts</span></div>
-          {error && <p role="status">{error}</p>}
+          {error && <Laadfout compact detail={error} onOpnieuw={() => refreshAlerts()} />}
           <div className="severity-bar" aria-label={`${breakdownLabel} active alerts`}>
             <span className="bar-critical" style={{ width: `${percentage('Critical')}%` }} />
             <span className="bar-high" style={{ width: `${percentage('High')}%` }} />
@@ -138,13 +143,19 @@ function OverviewPage() {
           </div>
         </article>
       </section>
-      {gebruiker?.rechten.includes('alerts.schrijven') && <AlertGeneratorPanel
-        generator={generator}
-        templates={testTemplates}
-        loading={loading}
-        onReset={resetAlertList}
-      />}
-      </>
+      {gebruiker?.rechten.includes('alerts.schrijven') && (
+        <AlertGeneratorPanel
+          generator={generator}
+          templates={testTemplates}
+          loading={loading}
+          onReset={resetAlertList}
+          onDeleteAll={import.meta.env.DEV && gebruiker.magGebruikersBeheren ? deleteAllAlerts : null}
+          deletingAlerts={deletingAlerts}
+          simulationClock={simulationClock}
+          klanten={generatorKlanten}
+        />
+      )}
+    </>
   )
 }
 

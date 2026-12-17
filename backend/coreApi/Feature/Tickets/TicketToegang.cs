@@ -19,6 +19,7 @@ public static class TicketToegang
 
         var gebruiker = await db.Gebruikers
             .Include(x => x.Klant)
+            .Include(x => x.KlantKoppelingen).ThenInclude(x => x.Klant)
             .Include(x => x.Rol).ThenInclude(x => x.Rechten)
             .SingleOrDefaultAsync(x => x.Id == id, ct);
 

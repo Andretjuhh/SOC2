@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
+using CoreApi.Features.Klantscheiding;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Tickets.UpdateTicket;
@@ -18,10 +19,13 @@ public static class UpdateTicketHandler
             return Results.Problem(statusCode: 403, title: "Je hebt geen rechten om tickets te bewerken.");
 
         // 2. Ticket ophalen (alleen van de eigen klant)
-        var ticket = await db.Tickets
-            .SingleOrDefaultAsync(x => x.TicketID == id && (RechtenMatrix.IsBeheerder(gebruiker) || x.KlantID == gebruiker.KlantID), ct);
+        var ticket = await db.Tickets.BinnenScope(KlantScope.Van(gebruiker))
+            .SingleOrDefaultAsync(x => x.TicketID == id, ct);
         if (ticket is null)
+        {
+            await Beveiligingslog.RecordBuitenScopeAsync(db, gebruiker, Beveiligingslog.Ticket, id, "Wijzigen", ct);
             return Results.NotFound(new { melding = "Ticket niet gevonden." });
+        }
 
         // 3. Een afgerond ticket is op slot
         if (ticket.Status == TicketStatus.Afgerond)
@@ -109,4 +113,4 @@ public static class UpdateTicketHandler
 
         return Results.Ok(TicketResponse.Van(ticket));
     }
-}
+}

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import SessionContext from '../auth/SessionContext'
+import { useEffect, useState, useContext } from 'react'
 
 import { fetchCase, updateCase } from './api/casesApi'
 import AanvalsTijdlijn from './AanvalsTijdlijn'
@@ -6,6 +7,7 @@ import Venster from '../tickets/Venster'
 import { CASE_STATUSSEN, caseStatusLabel } from './caseLabels'
 import { PRIORITEIT_STIJL, formatDatumTijd, statusLabel } from '../tickets/ticketLabels'
 import styles from '../tickets/TicketPage.module.css'
+import { Laadfout } from '../../components/StatusMelding'
 
 const DOSSIERVELDEN = ['status', 'rootCause']
 
@@ -37,6 +39,8 @@ function Gegeven({ label, children }) {
 }
 
 function CaseDetailDialog({ caseId, onClose, onGewijzigd, onOpenTicket, ververs = 0, ingebed = false }) {
+  const gebruiker = useContext(SessionContext)
+  const magSchrijven = gebruiker?.rechten?.includes('tickets.schrijven')
   const { zaak, setZaak, fout: laadFout, herlaad } = useCase(caseId, ververs)
   const [aanpassingen, setAanpassingen] = useState({})
   const [bezig, setBezig] = useState(false)
@@ -96,7 +100,7 @@ function CaseDetailDialog({ caseId, onClose, onGewijzigd, onOpenTicket, ververs 
           <button type="button" className={styles.sluit} onClick={onClose} aria-label="Details sluiten">×</button>
         </header>
 
-        {laadFout && <p className={styles.fout} role="alert">{laadFout}</p>}
+        {laadFout && !zaak && <Laadfout compact detail={laadFout} onOpnieuw={herlaad} />}
 
         {zaak && (
           <>
@@ -126,12 +130,26 @@ function CaseDetailDialog({ caseId, onClose, onGewijzigd, onOpenTicket, ververs 
                 <ul className={styles.ticketLijst}>
                   {zaak.tickets.map((ticket) => (
                     <li key={ticket.ticketID}>
-                      {/* Opent het ticketvenster boven op deze case */}
-                      <button type="button" className={`${styles.nummer} ${styles.linkKnop}`} onClick={() => onOpenTicket(ticket.ticketID)}>
-                        {ticket.ticketNummer}
+                      {/* US-16: de hele regel is klikbaar en opent het ticketvenster boven op deze case */}
+                      <button
+                        type="button"
+                        className={styles.ticketKaart}
+                        onClick={() => onOpenTicket(ticket.ticketID)}
+                        aria-label={`Ticket ${ticket.ticketNummer} openen: ${ticket.titel}`}
+                      >
+                        {ticket.prioriteit && (
+                          <span className={`${styles.prioBol} ${PRIORITEIT_STIJL[ticket.prioriteit]}-dot`} aria-hidden="true" />
+                        )}
+                        <span className={styles.ticketKaartTekst}>
+                          <span className={styles.ticketKaartTitel}>{ticket.titel}</span>
+                          <span className={styles.ticketKaartMeta}>
+                            {ticket.ticketNummer}
+                            {ticket.prioriteit && <> · {ticket.prioriteit}</>}
+                          </span>
+                        </span>
+                        <span className={`${styles.status} ${styles[`status${ticket.status}`]}`}>{statusLabel(ticket.status)}</span>
+                        <span className={styles.ticketKaartPijl} aria-hidden="true">›</span>
                       </button>
-                      <span className={styles.ticketLijstTitel}>{ticket.titel}</span>
-                      <span className={`${styles.status} ${styles[`status${ticket.status}`]}`}>{statusLabel(ticket.status)}</span>
                     </li>
                   ))}
                 </ul>
@@ -141,16 +159,16 @@ function CaseDetailDialog({ caseId, onClose, onGewijzigd, onOpenTicket, ververs 
             {/* Wat de aanvaller deed en wanneer; los van de historie (wat analisten deden) */}
             <AanvalsTijdlijn
               zaak={zaak}
-              afgesloten={afgesloten}
+              afgesloten={afgesloten || !magSchrijven}
               onBijgewerkt={(bijgewerkt) => { setZaak(bijgewerkt); onGewijzigd() }}
             />
 
-            {afgesloten ? (
+            {afgesloten || !magSchrijven ? (
               <section className={styles.sectie}>
                 <h3>Onderzoeksdossier</h3>
                 <h4 className={styles.subkop}>Root cause</h4>
                 <p className={styles.tekst}>{zaak.rootCause ?? '—'}</p>
-                <p className={styles.leeg}>Deze case is afgesloten en kan niet meer worden bewerkt.</p>
+                <p className={styles.leeg}>{afgesloten ? 'Deze case is afgesloten en kan niet meer worden bewerkt.' : 'Alleen bekijken: je hebt geen rechten om cases te wijzigen.'}</p>
               </section>
             ) : (
               <form className={`${styles.sectie} ${styles.formulier}`} onSubmit={opslaan}>

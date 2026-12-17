@@ -17,6 +17,8 @@ public sealed class GebruikerConfiguration : IEntityTypeConfiguration<Gebruiker>
         builder.Property(gebruiker => gebruiker.PasswordHash).HasColumnName("WachtwoordHash");
         builder.HasIndex(gebruiker => gebruiker.NormalizedUserName)
             .HasDatabaseName("IX_Gebruikers_GenormaliseerdeGebruikersnaam").IsUnique();
+        builder.HasIndex(gebruiker => gebruiker.NormalizedEmail)
+            .HasDatabaseName("EmailIndex").IsUnique().HasFilter("[NormalizedEmail] IS NOT NULL");
         builder.HasOne(gebruiker => gebruiker.Klant).WithMany(klant => klant.Gebruikers)
             .HasForeignKey(gebruiker => gebruiker.KlantID).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(gebruiker => gebruiker.Rol).WithMany(rol => rol.Gebruikers)

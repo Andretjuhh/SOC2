@@ -1,7 +1,7 @@
 namespace CoreApi.Features.Gebruikers.CreateGebruiker;
 
 public sealed record CreateGebruikerRequest(string Naam, string Gebruikersnaam, string Email,
-    string Wachtwoord, bool IsActief = true, Guid? KlantId = null)
+    string Wachtwoord, bool IsActief = true, Guid? KlantId = null, string? Rol = null)
 {
     public string? Valideer()
     {

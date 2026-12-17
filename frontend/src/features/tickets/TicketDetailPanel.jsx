@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import SessionContext from '../auth/SessionContext'
+import { useEffect, useState, useContext } from 'react'
 import { Link } from 'react-router-dom'
 
 import { fetchTicketHistorie } from './api/ticketsApi'
@@ -6,6 +7,7 @@ import TicketBewerken from './TicketBewerken'
 import Venster from './Venster'
 import { PRIORITEIT_STIJL, categorieLabel, formatDatumTijd, initialen, statusLabel } from './ticketLabels'
 import styles from './TicketPage.module.css'
+import { Laadfout } from '../../components/StatusMelding'
 
 // Historie-regels die de backend zelf toevoegt (automatische statuscorrectie) hebben geen gebruiker
 const SYSTEEM_ID = '00000000-0000-0000-0000-000000000000'
@@ -14,9 +16,11 @@ function useTicketHistorie(ticketId, laatstGewijzigdOp) {
   const [historie, setHistorie] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [poging, setPoging] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
+    setLoading(true)
 
     fetchTicketHistorie(ticketId, controller.signal)
       .then((data) => { setHistorie(data); setError('') })
@@ -24,9 +28,9 @@ function useTicketHistorie(ticketId, laatstGewijzigdOp) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
 
     return () => controller.abort()
-  }, [ticketId, laatstGewijzigdOp])
+  }, [ticketId, laatstGewijzigdOp, poging])
 
-  return { historie, loading, error }
+  return { historie, loading, error, herlaad: () => setPoging((p) => p + 1) }
 }
 
 function Gegeven({ label, children }) {
@@ -38,20 +42,22 @@ function Gegeven({ label, children }) {
   )
 }
 
-function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false }) {
-  const { historie, loading, error } = useTicketHistorie(ticket.ticketID, ticket.laatstGewijzigdOp)
+function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false, vast = false }) {
+  const gebruiker = useContext(SessionContext)
+  const magSchrijven = gebruiker?.rechten?.includes('tickets.schrijven')
+  const { historie, loading, error, herlaad: herlaadHistorie } = useTicketHistorie(ticket.ticketID, ticket.laatstGewijzigdOp)
 
 
 
   return (
-    <Venster ingebed={ingebed} labelId="ticket-detail-titel" onClose={onClose}>
+    <Venster ingebed={ingebed} vast={vast} labelId="ticket-detail-titel" onClose={onClose}>
       <div className={styles.detailInhoud}>
       <header className={styles.detailHeader}>
         <div>
           <span className={styles.nummer}>{ticket.ticketNummer}</span>
           <h2 id="ticket-detail-titel">{ticket.titel}</h2>
         </div>
-        <button type="button" className={styles.sluit} onClick={onClose} aria-label="Details sluiten">×</button>
+        {!vast && <button type="button" className={styles.sluit} onClick={onClose} aria-label="Details sluiten">×</button>}
       </header>
 
       <div className={styles.badges}>
@@ -68,6 +74,7 @@ function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false }) {
       </div>
 
       <dl className={styles.gegevens}>
+        {ticket.klantNaam && <Gegeven label="Klant">{ticket.klantNaam}</Gegeven>}
         <Gegeven label="Geclaimd door">
           <span className={styles.persoon}>
             <span className={styles.avatar} aria-hidden="true">{initialen(ticket.aangemaaktDoorNaam)}</span>
@@ -83,7 +90,7 @@ function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false }) {
       </dl>
 
       {/* Bij een open ticket staat de beschrijving in het bewerkformulier hieronder */}
-      {ticket.status === 'Afgerond' && (
+      {(ticket.status === 'Afgerond' || !magSchrijven) && (
         <section className={styles.sectie}>
           <h3>Beschrijving</h3>
           <p className={styles.tekst}>{ticket.beschrijving}</p>
@@ -97,12 +104,12 @@ function TicketDetailPanel({ ticket, onClose, onGewijzigd, ingebed = false }) {
         </section>
       )}
 
-      <TicketBewerken ticket={ticket} onGewijzigd={onGewijzigd} />
+      {magSchrijven ? <TicketBewerken ticket={ticket} onGewijzigd={onGewijzigd} /> : <p>Alleen bekijken: je hebt geen rechten om tickets te wijzigen.</p>}
 
       <section className={styles.sectie}>
         <h3>Historie</h3>
         {loading && <p className={styles.leeg}>Historie laden…</p>}
-        {!loading && error && <p className={styles.leeg}>{error}</p>}
+        {!loading && error && <Laadfout compact detail={error} onOpnieuw={herlaadHistorie} />}
         {!loading && !error && historie.length === 0 && <p className={styles.leeg}>Nog geen historie.</p>}
         {!loading && !error && historie.length > 0 && (
           <ol className={styles.tijdlijn}>

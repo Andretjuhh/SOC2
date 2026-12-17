@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CoreApi.Data;
 using CoreApi.Domain;
 using CoreApi.Features.Alerts;
+using CoreApi.Features.Klantscheiding;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreApi.Features.Alerts.ListAlerts;
@@ -15,12 +16,11 @@ public static class ListAlertsHandler
         CancellationToken cancellationToken)
     {
         var user = await AlertToegang.HaalGebruikerOp(principal, db, cancellationToken);
-        if (user is null || user.KlantID is not Guid customerId || !AlertToegang.MagLezen(user))
+        if (user is null || !AlertToegang.MagLezen(user))
             return Results.Forbid();
 
-        var query = db.Alerts.AsNoTracking()
+        var query = db.Alerts.AsNoTracking().BinnenScope(KlantScope.Van(user))
             .Include(alert => alert.AssignedUser)
-            .Where(alert => alert.KlantID == customerId)
             .Where(alert => alert.ClosedTime == null);
 
         query = status switch

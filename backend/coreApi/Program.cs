@@ -7,9 +7,11 @@ using CoreApi.Features.Gebruikers.SetupMfa;
 using CoreApi.Features.Gebruikers.CreateGebruiker;
 using CoreApi.Features.Gebruikers.Beheer;
 using CoreApi.Features.Klant.CreateKlant;
+using CoreApi.Features.Mail;
 using CoreApi.Features.Alerts;
 using CoreApi.Features.Alerts.CrudAlert.DeleteAlerts;
 using CoreApi.Features.Cases;
+using CoreApi.Features.Klantscheiding;
 using CoreApi.Features.Tickets;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,6 +25,8 @@ builder.Services.AddDbContext<SOC2DBContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddSOC2Identity(builder.Environment.IsDevelopment());
 builder.Services.AddScoped<AccountSeeder>();
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+builder.Services.AddScoped<IMailService, SmtpMailService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<MfaChallengeStore>();
 builder.Services.AddAuthorization();
@@ -54,6 +58,23 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// US-05: bestaande gebruikers hebben alleen een primaire klant (Gebruiker.KlantID). Die zetten we
+// ook in de koppeltabel GebruikerKlanten. Lukt het niet (bijv. migratie nog niet gedraaid), dan start de API gewoon.
+using (var scope = app.Services.CreateScope())
+{
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<SOC2DBContext>();
+        var aangevuld = await KlantScope.SynchroniseerPrimaireKlantenAsync(db);
+        if (aangevuld > 0)
+            app.Logger.LogInformation("{Aantal} klantkoppeling(en) aangevuld vanuit de primaire klant.", aangevuld);
+    }
+    catch (Exception fout)
+    {
+        app.Logger.LogWarning(fout, "Klantkoppelingen konden niet worden aangevuld. Is de migratie uitgevoerd?");
+    }
+}
+
 if (args.Contains("--seed") && !app.Environment.IsDevelopment())
     throw new InvalidOperationException("De ontwikkelaccounts mogen alleen in Development worden aangemaakt.");
 
@@ -75,6 +96,7 @@ if (app.Environment.IsDevelopment())
         .RequireRateLimiting("login");
     app.MapGroup("/api/klanten").WithTags("Klanten").MapCreateKlantEndpoint();
     app.MapDelete("/api/alerts", DeleteAlertsHandler.Handle)
+        .RequireAuthorization()
         .WithName("DeleteAllAlertsForDevelopment")
         .WithTags("Alerts")
         .WithSummary("Delete all alerts from the development database")

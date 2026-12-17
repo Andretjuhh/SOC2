@@ -46,12 +46,12 @@ public sealed record CaseResponse(
     public static string Nummer(int caseId) => $"CASE-{caseId:D4}";   // bijv. CASE-0001
 
     // Haalt één case van de eigen klant op met tickets en tijdlijn. Null = bestaat niet of hoort bij een andere klant.
-    public static async Task<CaseResponse?> LaadAsync(SOC2DBContext db, int caseId, Guid? klantId, CancellationToken ct)
+    public static async Task<CaseResponse?> LaadAsync(SOC2DBContext db, int caseId, Guid? klantId, CancellationToken ct, bool beheerder = false)
     {
         var zaak = await db.Cases.AsNoTracking()
             .Include(x => x.Tickets)
             .Include(x => x.Tijdlijn)
-            .SingleOrDefaultAsync(x => x.CaseID == caseId && x.KlantID == klantId, ct);
+            .SingleOrDefaultAsync(x => x.CaseID == caseId && (beheerder || x.KlantID == klantId), ct);
         if (zaak is null)
             return null;
 

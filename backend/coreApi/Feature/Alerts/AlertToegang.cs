@@ -17,6 +17,7 @@ public static class AlertToegang
 
         var gebruiker = await db.Gebruikers
             .Include(x => x.Klant)
+            .Include(x => x.KlantKoppelingen).ThenInclude(x => x.Klant)
             .Include(gebruiker => gebruiker.Rol).ThenInclude(rol => rol.Rechten)
             .SingleOrDefaultAsync(x => x.Id == gebruikerId, cancellationToken);
 
